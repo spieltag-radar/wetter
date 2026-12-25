@@ -62,6 +62,16 @@ header .h span{color:#fff}header .h em{color:#d3ebff}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
 .ev{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:8px 0}
 .ev svg{width:36px;height:36px}.ev b{display:block}.ev p{margin:0;color:var(--soft);font-size:15px}
+.tile{text-align:start;display:block;width:100%;align-self:start}
+.tile small:first-child,.term{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
+.term{min-height:0;padding:8px 0;margin:-8px 0}
+#info{border:0;padding:0;width:min(640px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
+#info::backdrop{background:#0008}
+#infob{padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+#info h2{font-size:22px;margin:0 0 6px}#info h3{font-size:15px;color:var(--soft);font-weight:600;margin:18px 0 2px}
+#info p{margin:0}#info dl{margin:0}#info dt{font-weight:600;margin-top:12px}#info dd{margin:0}
+#info .note a{color:inherit}
+#info button{display:block;width:100%;margin-top:18px;background:var(--track);border-radius:12px;font-weight:600}
 #msg{background:#ffe9b8;color:#432f00;padding:10px 0}
 footer{color:var(--soft);font-size:13px;padding:18px 0 calc(28px + env(safe-area-inset-bottom))}
 footer a{color:inherit}
@@ -97,6 +107,7 @@ footer a{color:inherit}
   <section><h2>Regen, nächste 6 Stunden</h2><p id="rtext"></p><div class="rain" id="rain" aria-hidden="true"></div><div class="axis" id="axis"></div><p class="note" id="rnote"></p></section>
 </main>
 <footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Luftdaten: CAMS ENSEMBLE. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen sind nicht enthalten.</footer>
+<dialog id="info" aria-labelledby="infoh"><div id="infob"></div></dialog>
 <div id="panel" role="dialog" aria-label="Ort suchen" hidden><div class="in">
   <div class="find"><input id="q" type="search" placeholder="Ort weltweit suchen" aria-label="Ort weltweit suchen" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="close">Fertig</button></div>
   <div id="list"></div>
@@ -169,22 +180,22 @@ function locate(){
   if(!navigator.geolocation)return noLoc('Dieser Browser kennt deinen Standort nicht.');
   if(!data)$('desc').textContent='Standort wird bestimmt …';
   navigator.geolocation.getCurrentPosition(
-    g=>{if(my===seq)load({gps:true,name:known(g.coords.latitude,g.coords.longitude)||'Mein Standort',lat:+g.coords.latitude.toFixed(3),lon:+g.coords.longitude.toFixed(3)})},
+    g=>{if(my===seq)load({gps:true,name:known(g.coords.latitude,g.coords.longitude)?.n||'Mein Standort',reg:known(g.coords.latitude,g.coords.longitude)?.r||'',lat:+g.coords.latitude.toFixed(3),lon:+g.coords.longitude.toFixed(3)})},
     e=>{if(my===seq)noLoc(e.code===1?'Der Standort ist nicht freigegeben.':'Der Standort war gerade nicht zu bestimmen.')},
     {timeout:12000,maximumAge:300000});
 }
 /* Ortsname zum eigenen Standort (Nominatim): nur einmal je Gegend abfragen, dann gemerkt */
-const known=(a,b)=>store.get('names',[]).find(n=>Math.abs(n.a-a)<.004&&Math.abs(n.b-b)<.006)?.n;
+const known=(a,b)=>store.get('names',[]).find(n=>Math.abs(n.a-a)<.004&&Math.abs(n.b-b)<.006&&n.r!=null);
 async function nameIt(p){
   if(known(p.lat,p.lon))return;
   try{
     const r=await fetch('https://nominatim.openstreetmap.org/reverse?'+new URLSearchParams({format:'jsonv2',lat:p.lat,lon:p.lon,zoom:14,layer:'address','accept-language':'de'}),{referrerPolicy:'strict-origin-when-cross-origin'});
     if(!r.ok)return;
-    const a=(await r.json()).address||{},c=a.city||a.town||a.village||a.municipality||a.county,q=a.suburb||a.city_district||(a.town||a.city?a.village:'')||'';
+    const a=(await r.json()).address||{},reg=[a.state,a.country].filter(Boolean).join(', '),c=a.city||a.town||a.village||a.municipality||a.county,q=a.suburb||a.city_district||(a.town||a.city?a.village:'')||'';
     const n=!c?q:!q||q===c?c:q.includes(c)?q:a.country_code==='de'?c+'-'+q:q+', '+c;
     if(!n)return;
-    store.set('names',[{a:p.lat,b:p.lon,n},...store.get('names',[])].slice(0,30));
-    if(place===p){p.name=n;store.set('last',p);head()}
+    store.set('names',[{a:p.lat,b:p.lon,n,r:reg},...store.get('names',[])].slice(0,30));
+    if(place===p){p.name=n;p.reg=reg;store.set('last',p);head()}
   }catch{}
 }
 function noLoc(t){
@@ -207,7 +218,7 @@ function render(){
   $('main').hidden=false;
   $('temp').textContent=r0(c.temperature_2m)+'°';$('icon').innerHTML=icon(c.weather_code,c.is_day);
   $('desc').textContent=TEXT[c.weather_code]??'Unbekannt';
-  $('sub').textContent=`Gefühlt ${r0(c.apparent_temperature)}°, Wind ${r0(c.wind_speed_10m)} km/h, Böen ${r0(c.wind_gusts_10m)} km/h`;
+  $('sub').innerHTML=`${term('gefuehlt','Gefühlt')} ${r0(c.apparent_temperature)}°, ${term('wind','Wind')} ${r0(c.wind_speed_10m)} km/h, ${term('boeen','Böen')} ${r0(c.wind_gusts_10m)} km/h`;
   const col=skyCol(c.weather_code,c.is_day);document.documentElement.style.setProperty('--sky',col);
   // 7 Tage ab dem heutigen Tag am Ort (auch bei älterem Zwischenstand)
   const today=dayKey(now);let s=d.time.findIndex(t=>dayKey(t+43200)===today);if(s<0)s=0;
@@ -272,12 +283,62 @@ function tiles(i,now){
   const a=air==null?null:[[20,'Gut','#2fa866'],[40,'Akzeptabel','#8dbb3a'],[60,'Mäßig','#e8b90c'],[80,'Schlecht','#e5702a'],[100,'Sehr schlecht','#c9302c'],[1e9,'Extrem schlecht','#7d2181']].find(x=>air<=x[0]);
   const ut=u==null?'–':u<3?'Niedrig':u<6?'Mittel':u<8?'Hoch':u<11?'Sehr hoch':'Extrem';   // Stufen: Bundesamt für Strahlenschutz
   const un=u==null?'':set>rise&&now>set?'Für heute vorbei':u<3?'Meist kein Schutz nötig':u<8?'Sonnenschutz nötig':'Mittags drinnen bleiben, Schutz nötig';
-  const t=(h,b,x)=>`<div><small>${h}</small><b>${b}</b><small>${x}</small></div>`;
-  $('tiles').innerHTML=t('Luftqualität',a?`<i class="dot" style="background:${a[2]}"></i>${a[1]}`:'–',a?`Europäischer Index ${r0(air)}`:'Keine Daten')
-    +t('UV-Strahlung',ut+(u==null?'':' ('+u+')'),un)
-    +t('Sonne',set>rise?clock(rise)+' bis '+clock(set):'–',set>rise?Math.floor((set-rise)/3600)+' Std. '+Math.floor((set-rise)%3600/60)+' Min. Tageslicht':'Kein Auf- oder Untergang')
-    +t('Niederschlag',mm(d.precipitation_sum[i]??0)+' mm','Ganzer Tag');
+  const t=(k,h,b,x)=>`<button class="tile" data-t="${k}"><small>${h}</small><b>${b}</b><small>${x}</small></button>`,rp=d.precipitation_probability_max[i];
+  $('tiles').innerHTML=t('temp','Temperatur',r0(d.temperature_2m_min[i])+' bis '+r0(d.temperature_2m_max[i])+'°','Tiefst- und Höchstwert')
+    +t('regen','Niederschlag',mm(d.precipitation_sum[i]??0)+' mm','Ganzer Tag')
+    +t('luft','Luftqualität',a?`<i class="dot" style="background:${a[2]}"></i>${a[1]}`:'–',a?`Europäischer Index ${r0(air)}`:'Keine Daten')
+    +t('uv','UV-Strahlung',ut+(u==null?'':' ('+u+')'),un)
+    +t('sonne','Sonne',set>rise?clock(rise)+' bis '+clock(set):'–',set>rise?Math.floor((set-rise)/3600)+' Std. '+Math.floor((set-rise)%3600/60)+' Min. Tageslicht':'Kein Auf- oder Untergang')
+    +t('risiko','Regenrisiko',rp==null?'–':r0(rp)+' %','Höchster Wert des Tages');
 }
+
+/* ---------- Begriffe: ein Satz Erklärung, dazu Einordnung ----------
+   BW-Zahlen: eigene Auswertung der DWD-Gebietsmittel (Stand 02.12.2026): Median aller Jahre, linearer Trend 1926 bis 2025.
+   Klimaprojektion: LUBW 2021, RCP8.5, Median und Spannweite, umgerechnet auf das Mittel 1971 bis 2000 (8,4 °C).
+   r: nur anzeigen, wenn der Ort in dieser Region liegt. */
+const DWD=['Deutscher Wetterdienst','https://opendata.dwd.de/climate_environment/CDC/regional_averages_DE/annual/'],DEK=['DWD-Klimavorhersage','https://dwdbib.dwd.de/download/pdf/1042100.pdf'],LUBW=['Landesanstalt für Umwelt BW','https://pd.lubw.de/10200'],UBA=['Umweltbundesamt','https://www.umweltbundesamt.de/themen/luft/daten-karten/entwicklung-der-luftqualitaet'];
+const BW='Baden-Württemberg',DE='Deutschland',N10='Nächste 10 Jahre',N50='Bis 2050',N100='In 100 Jahren';
+const INFO={
+  temp:{h:'Temperatur',e:'So warm ist die Luft im Schatten, zwei Meter über dem Boden.',r:BW,f:[
+    ['Seit 1881','Im mittleren Jahr (Median) 8,2 °C. Am kältesten war 1956 mit 6,7 °C, am wärmsten 2023 mit 10,7 °C.'],
+    ['Letzte 100 Jahre','Rund 1,9 °C wärmer. Die letzten zehn Jahre lagen im Schnitt schon bei 10,0 °C.'],
+    [N10,'Bis 2030 in fast ganz Deutschland etwa 0,5 bis 1 °C über dem Mittel von 1991 bis 2020 (in BW 9,2 °C).'],
+    [N50,'Für 2021 bis 2050 wurden im Mittel 9,8 °C berechnet (9,2 bis 10,2 °C) ohne wirksamen Klimaschutz. Die letzten zehn Jahre lagen schon darüber.'],
+    [N100,'So weit reicht keine Rechnung. Für 2071 bis 2100 sind es 12,2 °C (11,4 bis 12,9 °C) ohne wirksamen Klimaschutz.']],q:[DWD,DEK,LUBW]},
+  regen:{h:'Niederschlag',e:'So viel Regen und geschmolzener Schnee fällt: 1 mm entspricht 1 Liter pro Quadratmeter.',r:BW,f:[
+    ['Seit 1881','Im mittleren Jahr (Median) 934 mm. Am trockensten war 1921 mit 602 mm, am nassesten 1965 mit 1.312 mm.'],
+    ['Letzte 100 Jahre','Kein klarer Trend: Die Menge blieb fast gleich (gut 1 % mehr) und schwankt stark von Jahr zu Jahr.'],
+    [N10,'Bis 2030 in vielen Regionen Deutschlands eher trockener, im äußersten Südwesten leicht feuchter. Diese Vorhersage ist unsicher.'],
+    [N50,'Für 2021 bis 2050 etwa 5 % mehr im Jahr ohne wirksamen Klimaschutz (Spanne: 5 % weniger bis 8 % mehr).'],
+    [N100,'So weit reicht keine Rechnung. Für 2071 bis 2100: Winter etwa 19 % nasser, Sommer etwa 15 % trockener ohne wirksamen Klimaschutz.']],q:[DWD,DEK,LUBW]},
+  sonne:{h:'Sonne',e:'Zeit zwischen Sonnenauf- und Sonnenuntergang, egal ob Wolken davor sind.',r:BW,f:[
+    ['Seit 1951','Im mittleren Jahr (Median) scheint die Sonne 1.658 Stunden. Am wenigsten 1977 mit 1.415, am meisten 2022 mit 2.176 Stunden.'],
+    ['Trend','Seit 1951 rund 200 Stunden mehr pro Jahr. Ältere Landeswerte gibt es nicht.'],
+    ['Zukunft','Keine belastbare Zahl gefunden: Wie sich die Bewölkung ändert, ist unsicher.']],q:[DWD]},
+  uv:{h:'UV-Strahlung',e:'Der UV-Index zeigt, wie schnell die Sonne deine Haut verbrennt. Ab 3 brauchst du Schutz.',r:DE,f:[
+    ['Seit 1997','So weit reicht die ausgewertete Messreihe aus Dortmund. Werte über 100 Jahre gibt es nicht.'],
+    ['Trend','Der höchste Tageswert stieg dort um gut 3 % je Jahrzehnt, vor allem wegen weniger Wolken.'],
+    ['Zukunft','Keine belastbare Zahl gefunden: Es hängt von Wolken und Ozonschicht ab.']],q:[['Bundesamt für Strahlenschutz, Studie 2024','https://link.springer.com/10.1007/s43630-024-00658-8']]},
+  luft:{h:'Luftqualität',e:'Der europäische Index fasst Feinstaub, Stickstoffdioxid, Ozon und Schwefeldioxid zusammen: je niedriger, desto sauberer.',r:DE,f:[
+    ['Seit 1990','Deutlich sauberer: Der Ausstoß von Schwefeldioxid sank bis 2020 um fast 96 %. Vergleichbare Werte über 100 Jahre gibt es nicht.'],
+    ['Heute','2024 hielt Deutschland erstmals alle EU-Grenzwerte ein. Die Richtwerte der WHO sind strenger und werden oft überschritten.'],
+    [N10,'Ab 2030 gelten strengere EU-Grenzwerte: Stickstoffdioxid 20 statt 40, feiner Feinstaub 10 statt 25 Mikrogramm.'],
+    [N50,'Ziel der EU ist eine schadstofffreie Umwelt. Das ist ein Ziel, keine Prognose.']],q:[UBA,['EU-Rat','https://www.consilium.europa.eu/de/policies/air-quality/']]},
+  risiko:{h:'Regenrisiko',e:'70 % heißt: Bei 7 von 10 solchen Wetterlagen fällt in der Stunde mindestens 0,1 mm. Es sagt nichts über die Menge.'},
+  gefuehlt:{h:'Gefühlte Temperatur',e:'So warm oder kalt fühlt es sich an, wenn Wind, Luftfeuchte und Sonne mitwirken.'},
+  wind:{h:'Wind',e:'Durchschnittliche Windgeschwindigkeit, zehn Meter über dem Boden gemessen.'},
+  boeen:{h:'Böen',e:'Kurze, kräftige Windstöße. Ab etwa 65 km/h spricht der Wetterdienst von Sturmböen.',r:BW,f:[
+    ['Zukunft','Für das benachbarte Hessen: bis 2050 kein klares Signal, zum Ende des Jahrhunderts knapp 10 % häufiger Sturm ohne wirksamen Klimaschutz.']],q:[['Hessisches Landesamt, 2026','https://www.hlnug.de/fileadmin/dokumente/klima/INKLIM__A/meteorologie-und-klima/Abschlussbericht_Sturmschaden_Hessen_Projekt-11.pdf']]}
+};
+const term=(k,x)=>`<button class="term" data-t="${k}">${x}</button>`;
+function info(k){
+  const i=INFO[k],here=(place?.reg||place?.sub||'').includes(i.r);
+  $('infob').innerHTML=`<h2 id="infoh">${i.h}</h2><p>${i.e}</p>`+(!i.f?'':here
+    ?`<h3>Einordnung für ${i.r}</h3><dl>${i.f.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl><p class="note">Quellen: ${i.q.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}</p>`
+    :`<p class="note">Die historische Einordnung gibt es bisher nur für ${i.r}.</p>`)+'<button data-close>Schließen</button>';
+  $('info').showModal();$('info').scrollTop=0;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)info(b.dataset.t);else if(e.target===$('info')||e.target.closest('[data-close]'))$('info').close()});
 
 /* ---------- Heute am Himmel: nur, was hier sichtbar ist ----------
    Rechnung: astronomy-engine. Sternschnuppen: Working List der International Meteor Organization
