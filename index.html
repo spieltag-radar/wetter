@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10161d);--ink:light-dark(#14212e,#eef3f7);--soft:light-dark(#566573,#a3b1be);--line:light-dark(#e3e8ec,#26313c);--track:light-dark(#e9edf0,#26313c);--rain:light-dark(#1673c9,#5cb0ff);--sky:#2f7fc1}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10161d);--ink:light-dark(#14212e,#eef3f7);--soft:light-dark(#566573,#a3b1be);--line:light-dark(#e3e8ec,#26313c);--track:light-dark(#e9edf0,#26313c);--rain:light-dark(#1673c9,#5cb0ff);--sky:#2f7fc1;--c-temp:light-dark(#c4511c,#e8703a);--c-rain:light-dark(#1673c9,#3f8fe0);--c-sun:light-dark(#9a6a00,#b98a1c)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 button,input{font:inherit;color:inherit}
@@ -71,7 +71,16 @@ header .h span{color:#fff}header .h em{color:#d3ebff}
 #info h2{font-size:22px;margin:0 0 6px}#info h3{font-size:15px;color:var(--soft);font-weight:600;margin:18px 0 2px}
 #info p{margin:0}#info dl{margin:0}#info dt{font-weight:600;margin-top:12px}#info dd{margin:0}
 #info .note a{color:inherit}
+#info svg{width:100%;max-width:520px;height:auto;margin:14px auto 0;overflow:visible;touch-action:pan-y}
+#info svg text{font-size:12.5px;fill:var(--soft)}#info svg .v{fill:var(--ink);font-weight:600}
+#info details{margin-top:16px}#info summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline dotted 1.5px;text-underline-offset:4px}
+.cap{color:var(--soft);font-size:14px;margin-top:6px!important}
+.pair{display:grid;grid-template-columns:minmax(0,104px) 1fr;gap:5px 10px;align-items:center;font-size:14px;margin-top:4px}
+.pair i{display:block;height:14px;border-radius:0 4px 4px 0}.pair span{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#info h4{font-size:15px;margin:18px 0 6px}
 #info button{display:block;width:100%;margin-top:18px;background:var(--track);border-radius:12px;font-weight:600}
+.warn{display:block;width:100%;text-align:start;padding:12px 0;border-bottom:1px solid #0002}
+.warn b{display:block}.warn .in{display:block}.w1{background:#ffe34d;color:#2b2500}.w2{background:#ffa53d;color:#2e1700}.w3{background:#d8322a;color:#fff}.w4{background:#7b1fa2;color:#fff}
 #msg{background:#ffe9b8;color:#432f00;padding:10px 0}
 footer{color:var(--soft);font-size:13px;padding:18px 0 calc(28px + env(safe-area-inset-bottom))}
 footer a{color:inherit}
@@ -99,6 +108,7 @@ footer a{color:inherit}
   <p class="umb" id="umb" hidden><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M3 17a13 13 0 0 1 26 0c-2-2.200-6.500-2.200-8.700 0-2-2.200-6.600-2.200-8.600 0-2.200-2.200-6.700-2.200-8.700 0z" fill="#1673c9"/><path d="M16 2v2M16 16v9.500a3 3 0 0 0 6 0" stroke="#14304d" stroke-width="2.400"/></svg><span id="umbt"></span></p>
   <div class="hours" id="hours" tabindex="0" aria-label="Nächste 24 Stunden"></div>
 </div></header>
+<div id="warn"></div>
 <div id="msg" role="status" hidden><div class="in" id="msgt"></div></div>
 <main class="in" id="main" hidden>
   <section><h2>Heute</h2><div class="tiles" id="tiles"></div></section>
@@ -106,7 +116,7 @@ footer a{color:inherit}
   <section><h2>7 Tage</h2><div id="days"></div></section>
   <section><h2>Regen, nächste 6 Stunden</h2><p id="rtext"></p><div class="rain" id="rain" aria-hidden="true"></div><div class="axis" id="axis"></div><p class="note" id="rnote"></p></section>
 </main>
-<footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Luftdaten: CAMS ENSEMBLE. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen sind nicht enthalten.</footer>
+<footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Luftdaten: CAMS ENSEMBLE. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen: Deutscher Wetterdienst über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, nur für Deutschland.</footer>
 <dialog id="info" aria-labelledby="infoh"><div id="infob"></div></dialog>
 <div id="panel" role="dialog" aria-label="Ort suchen" hidden><div class="in">
   <div class="find"><input id="q" type="search" placeholder="Ort weltweit suchen" aria-label="Ort weltweit suchen" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="close">Fertig</button></div>
@@ -157,7 +167,7 @@ async function getJSON(u){
 }
 async function load(p){
   const my=++seq;
-  if(!same(p,place)){openDay=-1;data=null;air=null;skyKey='';$('skysec').hidden=true;$('main').hidden=true;$('temp').textContent='–°';$('icon').innerHTML='';$('hours').innerHTML='';$('umb').hidden=true;$('sub').textContent='';$('stand').textContent='';$('desc').textContent='Wetter wird geladen …'}
+  if(!same(p,place)){openDay=-1;data=null;air=null;skyKey='';$('skysec').hidden=true;$('warn').innerHTML='';$('main').hidden=true;$('temp').textContent='–°';$('icon').innerHTML='';$('hours').innerHTML='';$('umb').hidden=true;$('sub').textContent='';$('stand').textContent='';$('desc').textContent='Wetter wird geladen …'}
   place=p;store.set('last',p);head();if(p.gps)nameIt(p);
   const u='https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:'auto',timeformat:'unixtime',forecast_days:8,forecast_minutely_15:25,
     current:'temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_gusts_10m',
@@ -166,7 +176,7 @@ async function load(p){
     daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max'});
   try{
     const j=await getJSON(u);if(my!==seq)return;
-    data=j;loadedAt=Date.now();store.set('cache',{p,j,at:loadedAt});say('');render();loadAir(p,my);sky(p,my);
+    data=j;loadedAt=Date.now();store.set('cache',{p,j,at:loadedAt});say('');render();loadAir(p,my);sky(p,my);warnings(p,my);
   }catch(e){
     if(my!==seq)return;
     const c=store.get('cache');
@@ -226,15 +236,15 @@ function render(){
   tiles(s,now);
   const lo=Math.min(...idx.map(i=>d.temperature_2m_min[i])),hi=Math.max(...idx.map(i=>d.temperature_2m_max[i])),span=Math.max(1,hi-lo);
   $('days').innerHTML=idx.map((i,n)=>{
-    const a=d.temperature_2m_min[i],b=d.temperature_2m_max[i],p=d.precipitation_probability_max[i],t=d.time[i]+43200,key=dayKey(t),isOpen=openDay===key;
+    const a=d.temperature_2m_min[i],b=d.temperature_2m_max[i],p=dayRisk(i,now),[code,lit]=dayCode(i,now),t=d.time[i]+43200,key=dayKey(t),isOpen=openDay===key;
     const name=n===0?'Heute':n===1?'Morgen':fmt(t,{weekday:'short'}).replace('.','')+' '+fmt(t,{day:'numeric',month:'numeric'});
     let more='';
     if(isOpen){
       const hs=h.time.map((x,k)=>k).filter(k=>dayKey(h.time[k])===key&&h.time[k]>=now-3600&&h.temperature_2m[k]!=null);
       const sun=d.sunrise[i]>0&&d.sunset[i]>d.sunrise[i]?`Sonne ${clock(d.sunrise[i])} bis ${clock(d.sunset[i])} Uhr, `:'';
-      more=`<div class="more"><p class="facts">${esc(TEXT[d.weather_code[i]]??'')}. ${sun}Niederschlag ${mm(d.precipitation_sum[i]??0)} mm, Böen bis ${r0(d.wind_gusts_10m_max[i])} km/h, UV-Index ${r0(d.uv_index_max[i])}</p><div class="hours">${hs.map(k=>hourCell(k)).join('')}</div></div>`;
+      more=`<div class="more"><p class="facts">${esc(TEXT[code]??'')}. ${sun}Niederschlag ${mm(d.precipitation_sum[i]??0)} mm, Böen bis ${r0(d.wind_gusts_10m_max[i])} km/h, UV-Index ${r0(d.uv_index_max[i])}</p><div class="hours">${hs.map(k=>hourCell(k)).join('')}</div></div>`;
     }
-    return `<div><button class="day" data-k="${key}" aria-expanded="${isOpen}"><span>${name}</span>${icon(d.weather_code[i])}<span class="p">${p>=5?r0(p)+' %':''}</span><span class="lo">${r0(a)}°</span><span class="track"><i style="left:${(a-lo)/span*100}%;right:${(hi-b)/span*100}%;min-width:6px"></i></span><span class="hi">${r0(b)}°</span></button>${more}</div>`}).join('');
+    return `<div><button class="day" data-k="${key}" aria-expanded="${isOpen}"><span>${name}</span>${icon(code,lit)}<span class="p">${p>=5?r0(p)+' %':''}</span><span class="lo">${r0(a)}°</span><span class="track"><i style="left:${(a-lo)/span*100}%;right:${(hi-b)/span*100}%;min-width:6px"></i></span><span class="hi">${r0(b)}°</span></button>${more}</div>`}).join('');
   rain(now);
   const st=h.time.findIndex(t=>t+3600>now);
   $('hours').innerHTML=st<0?'':h.time.slice(st,st+24).map((_,k)=>hourCell(st+k,k?'':'Jetzt')).join('');
@@ -273,6 +283,39 @@ function umbrella(now,v){
   if(s!==Infinity)$('umbt').textContent='Regenschirm mitnehmen: '+(s<=now?'Regen jetzt':'Regen ab etwa '+clock(s)+' Uhr');
 }
 
+/* ---------- Amtliche Warnungen (Deutscher Wetterdienst, nur Deutschland) ---------- */
+let WARN=[];
+async function warnings(p,my){
+  const r=p.reg||p.sub||'';
+  if(p.lat<47.2||p.lat>55.1||p.lon<5.8||p.lon>15.1||(r&&!r.includes('Deutschland'))){WARN=[];$('warn').innerHTML='';return}
+  let j;try{j=await getJSON('https://api.brightsky.dev/alerts?'+new URLSearchParams({lat:p.lat,lon:p.lon}))}
+  catch{if(my===seq&&r){WARN=[];$('warn').innerHTML='<div class="warn w1"><span class="in">Amtliche Warnungen sind gerade nicht abrufbar.</span></div>'}return}
+  if(my!==seq)return;
+  const lv={minor:1,moderate:2,severe:3,extreme:4},T=x=>Date.parse(x),day=x=>fmt(T(x)/1000,{weekday:'short',hour:'2-digit',minute:'2-digit'}).replace(/\.?,/,'');
+  WARN=(j.alerts||[]).filter(a=>a.status!=='test'&&(!a.expires||T(a.expires)>Date.now())).map(a=>({l:lv[a.severity]||1,h:a.headline_de||a.event_de||'Warnung',
+    t:(T(a.onset)>Date.now()?'Ab '+day(a.onset):'Jetzt')+(a.expires?' bis '+day(a.expires):'')+' Uhr',d:a.description_de||'',i:a.instruction_de||''})).sort((a,b)=>b.l-a.l);
+  $('warn').innerHTML=WARN.map((w,i)=>`<button class="warn w${w.l}" data-w="${i}"><span class="in"><b>${esc(w.h)}</b>${esc(w.t)}, antippen für Details</span></button>`).join('');
+}
+
+/* ---------- Tagessymbol: passt zu Risiko, Menge und Bewölkung statt nur zum stärksten Moment des Tages ---------- */
+function dayCode(i,now){
+  const h=data.hourly,d=data.daily,a=d.time[i],b=a+86400;
+  let k=h.time.map((_,n)=>n).filter(n=>h.time[n]>=Math.max(a,now-3600)&&h.time[n]<b);
+  const light=k.filter(n=>h.is_day[n]);if(light.length>1)k=light;   // tagsüber zählt, was man bei Tag sieht
+  if(!k.length||!h.cloud_cover)return[d.weather_code[i],1];
+  const p=Math.max(...k.map(n=>h.precipitation_probability[n]??0)),wet=k.filter(n=>/rain|snow|storm/.test(kind(h.weather_code[n]))),sum=k.reduce((s,n)=>s+(h.precipitation[n]??0),0);
+  const day=light.length>1?1:0;
+  if(wet.length&&p>=30&&(sum>=.3||p>=60))return[Math.max(...wet.map(n=>h.weather_code[n])),day];
+  if(k.filter(n=>kind(h.weather_code[n])==='fog').length>k.length/2)return[45,day];
+  const c=k.reduce((s,n)=>s+(h.cloud_cover[n]??50),0)/k.length;
+  return[c<20?0:c<40?1:c<75?2:3,day];
+}
+// Restliches Regenrisiko: heute nur ab jetzt
+function dayRisk(i,now){
+  const h=data.hourly,a=data.daily.time[i],v=h.time.map((t,n)=>t>Math.max(a,now)&&t<=a+86400?h.precipitation_probability[n]:null).filter(x=>x!=null);
+  return v.length?Math.max(...v):data.daily.precipitation_probability_max[i];
+}
+
 /* ---------- Heute: Luft, UV, Sonne, Niederschlag ---------- */
 async function loadAir(p,my){
   try{const j=await getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?'+new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:'auto',timeformat:'unixtime',current:'european_aqi'}));
@@ -283,13 +326,13 @@ function tiles(i,now){
   const a=air==null?null:[[20,'Gut','#2fa866'],[40,'Akzeptabel','#8dbb3a'],[60,'Mäßig','#e8b90c'],[80,'Schlecht','#e5702a'],[100,'Sehr schlecht','#c9302c'],[1e9,'Extrem schlecht','#7d2181']].find(x=>air<=x[0]);
   const ut=u==null?'–':u<3?'Niedrig':u<6?'Mittel':u<8?'Hoch':u<11?'Sehr hoch':'Extrem';   // Stufen: Bundesamt für Strahlenschutz
   const un=u==null?'':set>rise&&now>set?'Für heute vorbei':u<3?'Meist kein Schutz nötig':u<8?'Sonnenschutz nötig':'Mittags drinnen bleiben, Schutz nötig';
-  const t=(k,h,b,x)=>`<button class="tile" data-t="${k}"><small>${h}</small><b>${b}</b><small>${x}</small></button>`,rp=d.precipitation_probability_max[i];
+  const t=(k,h,b,x)=>`<button class="tile" data-t="${k}"><small>${h}</small><b>${b}</b><small>${x}</small></button>`,rp=dayRisk(i,now);
   $('tiles').innerHTML=t('temp','Temperatur',r0(d.temperature_2m_min[i])+' bis '+r0(d.temperature_2m_max[i])+'°','Tiefst- und Höchstwert')
     +t('regen','Niederschlag',mm(d.precipitation_sum[i]??0)+' mm','Ganzer Tag')
     +t('luft','Luftqualität',a?`<i class="dot" style="background:${a[2]}"></i>${a[1]}`:'–',a?`Europäischer Index ${r0(air)}`:'Keine Daten')
     +t('uv','UV-Strahlung',ut+(u==null?'':' ('+u+')'),un)
     +t('sonne','Sonne',set>rise?clock(rise)+' bis '+clock(set):'–',set>rise?Math.floor((set-rise)/3600)+' Std. '+Math.floor((set-rise)%3600/60)+' Min. Tageslicht':'Kein Auf- oder Untergang')
-    +t('risiko','Regenrisiko',rp==null?'–':r0(rp)+' %','Höchster Wert des Tages');
+    +t('risiko','Regenrisiko',rp==null?'–':r0(rp)+' %','Rest des Tages');
 }
 
 /* ---------- Begriffe: ein Satz Erklärung, dazu Einordnung ----------
@@ -330,15 +373,93 @@ const INFO={
   boeen:{h:'Böen',e:'Kurze, kräftige Windstöße. Ab etwa 65 km/h spricht der Wetterdienst von Sturmböen.',r:BW,f:[
     ['Zukunft','Für das benachbarte Hessen: bis 2050 kein klares Signal, zum Ende des Jahrhunderts knapp 10 % häufiger Sturm ohne wirksamen Klimaschutz.']],q:[['Hessisches Landesamt, 2026','https://www.hlnug.de/fileadmin/dokumente/klima/INKLIM__A/meteorologie-und-klima/Abschlussbericht_Sturmschaden_Hessen_Projekt-11.pdf']]}
 };
+/* ---------- Grafiken ---------- */
+// Jahreswerte Baden-Württemberg, Deutscher Wetterdienst: °C und mm ab 1881, Sonnenstunden ab 1951
+const YR={temp:[1881,[7.7,8.1,7.8,8.4,7.8,8.1,6.7,7,7.1,7,7.2,7.8,8.1,8,7.3,7.4,8.2,8.6,8.3,8.5,7.4,7.5,8.1,8.4,7.8,8,7.9,7.3,7.2,8,8.8,7.7,8.2,8,7.9,8.3,7.3,8.2,7.3,8.5,8.8,7.3,8.2,7.4,7.9,8.6,8,8.6,7.5,8.7,7.2,7.9,7.3,9,8,8.2,8.6,8.1,7.9,6.8,7.1,7.4,8.8,7.8,8.7,8.2,8.8,8.7,8.9,8.5,8.5,8.1,8.4,7.5,7.5,6.7,8.3,8.1,8.8,8.3,9,7.1,7,8.2,7.3,8.5,8.5,7.9,7.7,7.8,8.1,7.5,7.8,8.6,8.5,8.4,8.6,7.5,8,7.5,8.1,8.6,8.8,7.7,7.4,7.9,7.7,8.9,9,9.1,8.2,9.1,8.6,9.9,8.8,7.4,8.8,8.9,9.1,9.7,9,9.6,9.4,8.7,8.6,9.2,9.5,9.1,9,7.9,9.6,9.1,8.6,10.1,9.9,9.3,9.4,10.4,9.9,10.2,8.8,10.6,10.7,10.6,9.9]],
+  regen:[1881,[829,1255,870,776,991,1063,772,926,945,873,859,833,727,882,919,996,891,848,843,952,912,841,828,812,889,916,759,838,898,1108,699,1005,934,1091,958,1008,898,856,940,772,602,1247,937,999,907,917,1080,812,725,1109,1120,844,799,718,1031,1072,913,968,1277,1117,1051,858,746,1062,939,871,855,882,648,1014,930,1080,716,997,952,980,879,1097,749,970,947,829,872,779,1312,1107,932,1142,958,1108,702,810,917,1019,864,772,997,1086,1016,987,1169,1066,972,989,862,1160,1077,1173,808,962,763,986,988,1062,1154,885,858,999,1159,1026,1184,1232,707,928,913,972,1050,934,968,1000,812,977,988,875,732,955,957,765,933,816,981,840,1019,1069,865]],
+  sonne:[1951,[1712,1712,1907,1589,1659,1605,1731,1654,2021,1559,1742,1847,1627,1732,1428,1543,1771,1559,1609,1487,1817,1580,1666,1460,1616,1815,1415,1508,1517,1428,1458,1652,1652,1528,1718,1564,1439,1491,1756,1789,1743,1605,1591,1576,1526,1612,1790,1616,1597,1669,1651,1628,2108,1658,1750,1838,1851,1692,1730,1582,1983,1832,1533,1667,1862,1645,1815,2021,1932,2050,1805,2176,1846,1654,1952]]};
+// Zukunft: [von, bis, unten, Median, oben]
+const HIST={temp:{c:'--c-temp',u:' °C',med:8.2,lo:6,hi:13.4,t:'Jahrestemperatur',dig:1,f:[[2026,2030,9.7,null,10.2],[2021,2050,9.2,9.8,10.2],[2071,2100,11.4,12.2,12.9]]},
+  regen:{c:'--c-rain',u:' mm',med:934,lo:500,hi:1400,t:'Niederschlag im Jahr',dig:0,f:[[2021,2050,955,1047,1078],[2071,2100,954,1033,1114]]},
+  sonne:{c:'--c-sun',u:' Std.',med:1658,lo:1300,hi:2250,t:'Sonnenstunden im Jahr',dig:0,f:[]}};
+const nf=(x,d=1)=>x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const svg=(h,b,l)=>`<svg viewBox="0 0 350 ${h}" role="img" aria-label="${l}">${b}</svg>`;
+function history(k){
+  const H=HIST[k],[y0,v]=YR[k],end=H.f.length?2100:2025,L=4,R=346,top=30,bot=176;
+  const x=y=>L+(y-y0)/(end-y0)*(R-L),y=a=>bot-(a-H.lo)/(H.hi-H.lo)*(bot-top),P=(a,b)=>x(a).toFixed(1)+' '+y(b).toFixed(1);
+  const run=v.map((_,i)=>i<9?null:v.slice(i-9,i+1).reduce((p,q)=>p+q)/10);
+  const c=`var(${H.c})`;
+  let b=`<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" stroke="var(--line)"/>`;
+  if(end>2025)b+=`<rect x="${x(2026)}" y="${top-8}" width="${R-x(2026)}" height="${bot-top+8}" fill="var(--track)" opacity=".55"/><text x="${(x(2026)+R)/2}" y="14" text-anchor="middle">berechnet</text>`;
+  b+=`<text x="${L}" y="14">gemessen</text><line x1="${L}" x2="${x(2025)}" y1="${y(H.med)}" y2="${y(H.med)}" stroke="var(--soft)" stroke-dasharray="4 4"/>`;
+  b+=v.map((a,i)=>`<circle cx="${x(y0+i).toFixed(1)}" cy="${y(a).toFixed(1)}" r="1.600" fill="${c}" opacity=".5"/>`).join('');
+  b+=`<path d="M${run.map((a,i)=>a==null?null:P(y0+i,a)).filter(Boolean).join('L')}" fill="none" stroke="${c}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>`;
+  b+=`<text class="v" x="${x(2025)-2}" y="${k==='regen'?bot-8:y(Math.max(run.at(-1),...v.slice(-14)))-7}" text-anchor="end">zuletzt ${nf(run.at(-1),H.dig)}</text>`;
+  for(const [p,q,u,m,o] of H.f){
+    const thin=m==null,cx=thin?x(2028):x((p+q)/2)+(p===2021?5:0),w=thin?4:12;
+    b+=`<rect x="${cx-w/2}" y="${y(o)}" width="${w}" height="${y(u)-y(o)}" rx="${thin?2:4}" fill="${c}" opacity="${thin?1:.4}"/>`;
+    if(!thin)b+=`<circle cx="${cx}" cy="${y(m)}" r="4.500" fill="${c}" stroke="var(--bg)" stroke-width="2"/><text class="v" x="${cx}" y="${y(o)-7}" text-anchor="middle">${nf(m,H.dig)}</text>`;
+  }
+  b+=[[y0,'start'],[y0<1900?1950:1988,'middle'],[2025,end>2025?'middle':'end']].concat(end>2025?[[2050,'middle'],[2100,'end']]:[]).map(([a,t])=>`<text x="${x(a)+(a===2025&&end>2025?-7:a===2050?7:0)}" y="194" text-anchor="${t}">${a}</text>`).join('');
+  b+=`<g class="hit" hidden><line y1="${top-8}" y2="${bot}" stroke="var(--ink)"/><circle r="4.500" fill="${c}" stroke="var(--bg)" stroke-width="2"/></g>`;
+  return `<h4>${H.t}</h4><p class="cap" id="tip">Tippe in die Grafik, um einzelne Jahre zu sehen.</p>`+svg(200,b,`${H.t} ${y0} bis 2025, Median ${nf(H.med,H.dig)}${H.u}`).replace('<svg',`<svg data-h="${k}"`)
+    +`<p class="cap">Punkte: einzelne Jahre. Linie: Mittel aus zehn Jahren. Gestrichelt: Median ${nf(H.med,H.dig)}${H.u}${H.u.endsWith('.')?'':'.'}${H.f.length?' Balken: Spanne der Klimarechnungen für 2021 bis 2050 und 2071 bis 2100 ohne wirksamen Klimaschutz, Punkt darin: mittlerer Wert.'+(k==='temp'?' Schmaler Balken: Vorhersage bis 2030.':''):''}</p>`;
+}
+function hover(e){
+  const g=e.target.closest?.('svg[data-h]');if(!g)return;
+  const H=HIST[g.dataset.h],[y0,v]=YR[g.dataset.h],end=H.f.length?2100:2025,r=g.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*350;
+  const i=Math.max(0,Math.min(v.length-1,Math.round((px-4)/342*(end-y0)))),X=4+i/(end-y0)*342,h=g.querySelector('.hit');
+  h.removeAttribute('hidden');h.firstChild.setAttribute('x1',X);h.firstChild.setAttribute('x2',X);h.lastChild.setAttribute('cx',X);h.lastChild.setAttribute('cy',176-(v[i]-H.lo)/(H.hi-H.lo)*146);
+  $('tip').innerHTML=`<b>${y0+i}: ${nf(v[i],H.dig)}${H.u}</b>`;
+}
+// Vergleichsbalken: [Beschriftung, Wert, Text]
+const pair=(t,c,rows)=>{const m=Math.max(...rows.map(r=>r[1]));return `<h4>${t}</h4><div class="pair">${rows.map(r=>`${r[0]}<span><i style="width:${r[1]/m*52}%;min-width:3px;background:${c}"></i><b>${r[2]}</b></span>`).join('')}</div>`};
+const MORE={
+  regen:()=>pair('Winter',"var(--c-rain)",[['1971 bis 2000',226,'226 mm'],['2071 bis 2100',268,'etwa 268 mm']])+pair('Sommer',"var(--c-rain)",[['1971 bis 2000',305,'305 mm'],['2071 bis 2100',260,'etwa 260 mm']]),
+  uv:()=>pair('Höchster UV-Wert am Tag, Dortmund',"var(--c-sun)",[['1997',100,'100 %'],['2022',108,'etwa 108 %']]),
+  luft:()=>pair('Ausstoß von Schwefeldioxid',"var(--c-temp)",[['1990',100,'100 %'],['2020',4,'gut 4 %']])+pair('EU-Grenzwert Stickstoffdioxid',"var(--c-rain)",[['heute',40,'40 µg/m³'],['ab 2030',20,'20 µg/m³']])+pair('EU-Grenzwert feiner Feinstaub',"var(--c-rain)",[['heute',25,'25 µg/m³'],['ab 2030',10,'10 µg/m³']]),
+  boeen:()=>pair('Häufigkeit von Sturm, Hessen',"var(--c-rain)",[['1970 bis 2000',100,'100 %'],['2070 bis 2100',110,'knapp 110 %']])};
+// Skala mit Zonen und Marker für den heutigen Wert. zones: [bis, Farbe, Name]
+function scale(val,zones,txt,cap){
+  const max=zones.at(-1)[0],X=a=>4+Math.max(0,Math.min(a,max))/max*342;let p=0;
+  const cx=Math.max(40,Math.min(310,X(val)));
+  let b=zones.map(([to,c,n],i)=>{const a=X(p),w=X(to)-a;p=to;return `<rect x="${a+(i?1:0)}" y="34" width="${w-(i?1:0)}" height="14" rx="3" fill="${c}"/><text x="${a+w/2}" y="${i%2?80:65}" text-anchor="middle">${n}</text>`}).join('');
+  b+=`<path d="M${X(val)} 33l-7-10h14z" fill="var(--ink)"/><text class="v" x="${cx}" y="17" text-anchor="middle" style="font-size:15px">${txt}</text>`;
+  return svg(86,b,txt)+(cap?`<p class="cap">${cap}</p>`:'');
+}
+function today(k){
+  const c=data.current,d=data.daily,now=Date.now()/1000;let s=d.time.findIndex(t=>dayKey(t+43200)===dayKey(now));if(s<0)s=0;
+  const deg=a=>10+(Math.max(-15,Math.min(40,a))+15)/55*330,axis=[-10,0,10,20,30].map(a=>`<line x1="${deg(a)}" x2="${deg(a)}" y1="50" y2="56" stroke="var(--soft)"/><text x="${deg(a)}" y="72" text-anchor="middle">${a}°</text>`).join('');
+  if(k==='temp'){const a=d.temperature_2m_min[s],b=d.temperature_2m_max[s],m=c.temperature_2m;
+    return svg(78,`<rect x="10" y="38" width="330" height="8" rx="4" fill="var(--track)"/><rect x="${deg(a)}" y="38" width="${Math.max(8,deg(b)-deg(a))}" height="8" rx="4" fill="var(--c-temp)" opacity=".5"/><circle cx="${deg(m)}" cy="42" r="8" fill="var(--c-temp)" stroke="var(--bg)" stroke-width="2"/><text class="v" x="${Math.max(60,Math.min(290,deg(m)))}" y="22" text-anchor="middle" style="font-size:15px">Jetzt ${r0(m)}°</text>${axis}`,`Jetzt ${r0(m)} Grad`)+`<p class="cap">Heller Balken: Spanne des heutigen Tages, ${r0(a)} bis ${r0(b)}°.</p>`}
+  if(k==='gefuehlt'){const a=c.temperature_2m,b=c.apparent_temperature,l=Math.min(deg(a),deg(b)),r=Math.max(deg(a),deg(b));
+    return svg(78,`<rect x="10" y="38" width="330" height="8" rx="4" fill="var(--track)"/><rect x="${l}" y="38" width="${r-l}" height="8" fill="var(--soft)" opacity=".5"/><circle cx="${deg(a)}" cy="42" r="8" fill="var(--c-temp)" stroke="var(--bg)" stroke-width="2"/><circle cx="${deg(b)}" cy="42" r="8" fill="var(--c-rain)" stroke="var(--bg)" stroke-width="2"/>${axis}`,'Gemessen und gefühlt')
+      +`<p class="cap"><i class="dot" style="background:var(--c-temp)"></i>Gemessen ${r0(a)}° &nbsp; <i class="dot" style="background:var(--c-rain)"></i>Gefühlt ${r0(b)}°</p>`}
+  if(k==='regen'){const m=d.precipitation_sum[s]??0,n=Math.min(10,Math.max(5,Math.ceil(m)));
+    let b='';for(let i=0;i<n;i++){const X=175-n*17+i*34,f=Math.max(0,Math.min(1,m-i)),h=46*f;b+=`<rect x="${X+4}" y="${62-h}" width="26" height="${h}" rx="3" fill="var(--c-rain)"/><path d="M${X+12} 4h10v7c0 3 8 4 8 9v39a3 3 0 0 1-3 3h-20a3 3 0 0 1-3-3v-39c0-5 8-6 8-9z" fill="none" stroke="var(--soft)" stroke-width="1.500"/>`}
+    return svg(68,b,`${mm(m)} Liter pro Quadratmeter`)+`<p class="cap">Heute ${mm(m)} mm: so viele Literflaschen auf jeden Quadratmeter${m>10?' (gezeigt sind 10)':''}.</p>`}
+  if(k==='risiko'){const p=dayRisk(s,now)??0,n=Math.round(p/10);let b='';for(let i=0;i<10;i++)b+=`<path d="M${20+i*34.400} 8c5 9 11 14 11 22a11 11 0 0 1-22 0c0-8 6-13 11-22z" fill="${i<n?'var(--c-rain)':'var(--track)'}"/>`;
+    return svg(46,b,`${n} von 10`)+`<p class="cap">Für den Rest des Tages höchstens ${r0(p)} %: Bei etwa ${n} von 10 solchen Wetterlagen regnet es.</p>`}
+  if(k==='sonne'){const a=d.sunrise[s],b=d.sunset[s];if(!(b>a))return '';const f=(now-a)/(b-a),day=f>=0&&f<=1,t=Math.PI*(1-Math.max(0,Math.min(1,f))),X=175+135*Math.cos(t),Y=92-80*Math.sin(t);
+    return svg(118,`<path d="M40 92a135 80 0 0 1 270 0" fill="none" stroke="var(--track)" stroke-width="4"/>${day?`<path d="M40 92A135 80 0 0 1 ${X} ${Y}" fill="none" stroke="var(--c-sun)" stroke-width="4"/>`:''}<line x1="10" x2="340" y1="92" y2="92" stroke="var(--line)"/>${day?`<circle cx="${X}" cy="${Y}" r="10" fill="#ffc233" stroke="var(--bg)" stroke-width="2"/>`:''}<text class="v" x="40" y="111" text-anchor="middle">${clock(a)}</text><text class="v" x="310" y="111" text-anchor="middle">${clock(b)}</text><text x="175" y="70" text-anchor="middle">${day?`noch ${Math.floor((b-now)/3600)} Std. ${Math.floor((b-now)%3600/60)} Min.`:f<0?'noch nicht aufgegangen':'schon untergegangen'}</text>`,'Sonnenlauf')}
+  if(k==='uv'){const u=Math.round(d.uv_index_max[s]??0);return scale(u+.5,[[3,'#5aa845','niedrig'],[6,'#e8c21c','mittel'],[8,'#ee8a2c','hoch'],[11,'#d5452f','sehr hoch'],[13,'#8a55a8','extrem']],'Heute '+u,'Ab „mittel“ (3) brauchst du Sonnenschutz.')}
+  if(k==='luft')return air==null?'':scale(air,[[20,'#2fa866','gut'],[40,'#8dbb3a','akzeptabel'],[60,'#e8b90c','mäßig'],[80,'#e5702a','schlecht'],[100,'#c9302c','sehr schlecht']],'Jetzt '+r0(air));
+  if(k==='wind')return scale(c.wind_speed_10m,[[20,'#bcd9f2','schwach'],[39,'#7db4e4','mäßig'],[62,'#3d86c9','kräftig'],[90,'#1d4f86','stürmisch']],`Jetzt ${r0(c.wind_speed_10m)} km/h`);
+  if(k==='boeen')return scale(c.wind_gusts_10m,[[50,'#bcd9f2','unauffällig'],[65,'#7db4e4','Windböen'],[90,'#3d86c9','Sturm'],[118,'#1d4f86','schwerer Sturm']],`Jetzt ${r0(c.wind_gusts_10m)} km/h`);
+  return '';
+}
 const term=(k,x)=>`<button class="term" data-t="${k}">${x}</button>`;
 function info(k){
   const i=INFO[k],here=(place?.reg||place?.sub||'').includes(i.r);
-  $('infob').innerHTML=`<h2 id="infoh">${i.h}</h2><p>${i.e}</p>`+(!i.f?'':here
-    ?`<h3>Einordnung für ${i.r}</h3><dl>${i.f.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl><p class="note">Quellen: ${i.q.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}</p>`
+  $('infob').innerHTML=`<h2 id="infoh">${i.h}</h2><p>${i.e}</p>${today(k)}`+(!i.f?'':here
+    ?`<h3>Einordnung für ${i.r}</h3>${HIST[k]?history(k):''}${MORE[k]?.()||''}<details><summary>In Worten</summary><dl>${i.f.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></details><p class="note">Quellen: ${i.q.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}</p>`
     :`<p class="note">Die historische Einordnung gibt es bisher nur für ${i.r}.</p>`)+'<button data-close>Schließen</button>';
   $('info').showModal();$('info').scrollTop=0;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)info(b.dataset.t);else if(e.target===$('info')||e.target.closest('[data-close]'))$('info').close()});
+for(const x of ['pointermove','pointerdown'])$('infob').addEventListener(x,hover);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),w=WARN[e.target.closest('[data-w]')?.dataset.w];
+  if(w){$('infob').innerHTML=`<h2 id="infoh">${esc(w.h)}</h2><p><b>${esc(w.t)}</b></p><p style="margin-top:12px">${esc(w.d)}</p>${w.i?`<h3>Was du tun solltest</h3><p>${esc(w.i)}</p>`:''}<p class="note">Quelle: Deutscher Wetterdienst</p><button data-close>Schließen</button>`;$('info').showModal();$('info').scrollTop=0}
+  else if(b)info(b.dataset.t);else if(e.target===$('info')||e.target.closest('[data-close]'))$('info').close()});
 
 /* ---------- Heute am Himmel: nur, was hier sichtbar ist ----------
    Rechnung: astronomy-engine. Sternschnuppen: Working List der International Meteor Organization
