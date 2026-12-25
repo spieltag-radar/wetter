@@ -176,7 +176,7 @@ async function load(p){
     daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max'});
   try{
     const j=await getJSON(u);if(my!==seq)return;
-    data=j;loadedAt=Date.now();store.set('cache',{p,j,at:loadedAt});say('');render();loadAir(p,my);sky(p,my);warnings(p,my);
+    data=j;loadedAt=Date.now();store.set('cache',{p,j,at:loadedAt});say('');render();loadAir(p,my);sky(p,my);warnings(p,my);blend(p,my);
   }catch(e){
     if(my!==seq)return;
     const c=store.get('cache');
@@ -184,6 +184,19 @@ async function load(p){
     if(c&&same(c.p,p)&&Date.now()-c.at<12*36e5){data=c.j;loadedAt=c.at;render();say(why+' Du siehst den Stand von '+new Date(c.at).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' Uhr.')}
     else{$('desc').textContent='Keine Daten';say(why+' Bitte später noch einmal versuchen.')}
   }
+}
+// Temperatur ab dem zweiten Tag: Mittel aus fünf Wettermodellen. Grundlage: Vergleich mit den Messwerten
+// der Station Stuttgart-Echterdingen, 24.12.2025 bis 23.12.2026 (Fehler am 5. Tag 1,66 statt 2,06 °C).
+async function blend(p,my){
+  const M=['icon_seamless','ecmwf_ifs025','ukmo_seamless','gfs_seamless','meteofrance_seamless'],j=data;
+  let x;try{x=(await getJSON('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:'auto',timeformat:'unixtime',forecast_days:8,hourly:'temperature_2m',models:M.join()}))).hourly}catch{return}
+  if(my!==seq||data!==j||j.mixed)return;
+  const h=j.hourly,d=j.daily,now=Date.now()/1000,at=new Map(x.time.map((t,i)=>[t,i])),old=h.temperature_2m;
+  const neu=old.map((a,n)=>{const i=at.get(h.time[n]),v=i==null?[]:M.map(m=>x['temperature_2m_'+m]?.[i]).filter(y=>y!=null),w=Math.max(0,Math.min(1,(h.time[n]-now)/86400-1));
+    return a==null||v.length<3?a:a+w*(v.reduce((q,y)=>q+y,0)/v.length-a)});   // Übergang zwischen 24 und 48 Stunden
+  d.time.forEach((t,i)=>{const k=h.time.map((_,n)=>n).filter(n=>h.time[n]>=t&&h.time[n]<t+86400&&old[n]!=null);if(!k.length)return;
+    for(const [f,q] of [['temperature_2m_max',Math.max],['temperature_2m_min',Math.min]])if(d[f][i]!=null)d[f][i]+=q(...k.map(n=>neu[n]))-q(...k.map(n=>old[n]))});
+  h.temperature_2m=neu;j.mixed=true;store.set('cache',{p,j,at:loadedAt});render();
 }
 function locate(){
   const my=++seq;
