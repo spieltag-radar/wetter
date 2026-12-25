@@ -57,6 +57,11 @@ h2{font-size:17px;margin:0 0 8px}
 header .hours{margin-top:16px;padding-top:12px;scrollbar-width:none}
 header .hours::-webkit-scrollbar{display:none}
 header .h span{color:#fff}header .h em{color:#d3ebff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.tiles small{display:block;color:var(--soft);font-size:14px}.tiles b{display:block;font-size:19px;line-height:1.3}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+.ev{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:8px 0}
+.ev svg{width:36px;height:36px}.ev b{display:block}.ev p{margin:0;color:var(--soft);font-size:15px}
 #msg{background:#ffe9b8;color:#432f00;padding:10px 0}
 footer{color:var(--soft);font-size:13px;padding:18px 0 calc(28px + env(safe-area-inset-bottom))}
 footer a{color:inherit}
@@ -86,10 +91,12 @@ footer a{color:inherit}
 </div></header>
 <div id="msg" role="status" hidden><div class="in" id="msgt"></div></div>
 <main class="in" id="main" hidden>
+  <section><h2>Heute</h2><div class="tiles" id="tiles"></div></section>
+  <section id="skysec" hidden><h2>Heute am Himmel</h2><div id="sky"></div></section>
   <section><h2>7 Tage</h2><div id="days"></div></section>
   <section><h2>Regen, nächste 6 Stunden</h2><p id="rtext"></p><div class="rain" id="rain" aria-hidden="true"></div><div class="axis" id="axis"></div><p class="note" id="rnote"></p></section>
 </main>
-<footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen sind nicht enthalten.</footer>
+<footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Luftdaten: CAMS ENSEMBLE. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen sind nicht enthalten.</footer>
 <div id="panel" role="dialog" aria-label="Ort suchen" hidden><div class="in">
   <div class="find"><input id="q" type="search" placeholder="Ort weltweit suchen" aria-label="Ort weltweit suchen" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="close">Fertig</button></div>
   <div id="list"></div>
@@ -101,7 +108,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('wetter.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('wetter.'+k,JSON.stringify(v))}catch{}}};
 const r0=x=>x==null?'–':String(Math.round(x)+0);          // +0 verhindert "-0"
 const mm=x=>x.toLocaleString('de-DE',{maximumFractionDigits:1});
-let place=null,data=null,seq=0,openDay=-1,loadedAt=0;
+let place=null,data=null,air=null,skyKey='',seq=0,openDay=-1,loadedAt=0;
 
 /* ---------- Symbole und Texte ---------- */
 const TEXT={0:'Klar',1:'Überwiegend klar',2:'Teils bewölkt',3:'Bedeckt',45:'Nebel',48:'Nebel mit Reif',51:'Leichter Nieselregen',53:'Nieselregen',55:'Dichter Nieselregen',56:'Gefrierender Nieselregen',57:'Gefrierender Nieselregen',61:'Leichter Regen',63:'Regen',65:'Starker Regen',66:'Gefrierender Regen',67:'Starker gefrierender Regen',71:'Leichter Schneefall',73:'Schneefall',75:'Starker Schneefall',77:'Schneegriesel',80:'Leichte Regenschauer',81:'Regenschauer',82:'Starke Regenschauer',85:'Schneeschauer',86:'Starke Schneeschauer',95:'Gewitter',96:'Gewitter mit Hagel',97:'Schweres Gewitter',99:'Schweres Gewitter mit Hagel'};
@@ -121,7 +128,7 @@ function icon(c,day=1){
   if(k==='storm')s=cl(-3,'#8d9dac')+'<path d="M25 28l-7 10h6l-2 8 9-12h-6l3-6z" fill="#ffc233"/>';
   return `<svg viewBox="0 0 48 48" role="img" aria-label="${esc(TEXT[c]??'Unbekannt')}">${s}</svg>`;
 }
-const sky=(c,day)=>!day?'#1c2f4d':({clear:'#1f77c0',part:'#3277ad',cloud:'#56697b',fog:'#5f6c78',rain:'#3d5a75',snow:'#5a7189',storm:'#3a4258'})[kind(c)];
+const skyCol=(c,day)=>!day?'#1c2f4d':({clear:'#1f77c0',part:'#3277ad',cloud:'#56697b',fog:'#5f6c78',rain:'#3d5a75',snow:'#5a7189',storm:'#3a4258'})[kind(c)];
 
 /* ---------- Zeit: immer in der Ortszeit des angezeigten Ortes ---------- */
 const fmt=(t,o)=>new Intl.DateTimeFormat('de-DE',{timeZone:data.timezone,...o}).format(t*1000);
@@ -139,16 +146,16 @@ async function getJSON(u){
 }
 async function load(p){
   const my=++seq;
-  if(!same(p,place)){openDay=-1;data=null;$('main').hidden=true;$('temp').textContent='–°';$('icon').innerHTML='';$('hours').innerHTML='';$('umb').hidden=true;$('sub').textContent='';$('stand').textContent='';$('desc').textContent='Wetter wird geladen …'}
+  if(!same(p,place)){openDay=-1;data=null;air=null;skyKey='';$('skysec').hidden=true;$('main').hidden=true;$('temp').textContent='–°';$('icon').innerHTML='';$('hours').innerHTML='';$('umb').hidden=true;$('sub').textContent='';$('stand').textContent='';$('desc').textContent='Wetter wird geladen …'}
   place=p;store.set('last',p);head();if(p.gps)nameIt(p);
   const u='https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:'auto',timeformat:'unixtime',forecast_days:8,forecast_minutely_15:25,
     current:'temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_gusts_10m',
     minutely_15:'precipitation,snowfall',
-    hourly:'temperature_2m,precipitation_probability,precipitation,weather_code,is_day',
+    hourly:'temperature_2m,precipitation_probability,precipitation,weather_code,is_day,cloud_cover',
     daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max'});
   try{
     const j=await getJSON(u);if(my!==seq)return;
-    data=j;loadedAt=Date.now();store.set('cache',{p,j,at:loadedAt});say('');render();
+    data=j;loadedAt=Date.now();store.set('cache',{p,j,at:loadedAt});say('');render();loadAir(p,my);sky(p,my);
   }catch(e){
     if(my!==seq)return;
     const c=store.get('cache');
@@ -201,10 +208,11 @@ function render(){
   $('temp').textContent=r0(c.temperature_2m)+'°';$('icon').innerHTML=icon(c.weather_code,c.is_day);
   $('desc').textContent=TEXT[c.weather_code]??'Unbekannt';
   $('sub').textContent=`Gefühlt ${r0(c.apparent_temperature)}°, Wind ${r0(c.wind_speed_10m)} km/h, Böen ${r0(c.wind_gusts_10m)} km/h`;
-  const col=sky(c.weather_code,c.is_day);document.documentElement.style.setProperty('--sky',col);
+  const col=skyCol(c.weather_code,c.is_day);document.documentElement.style.setProperty('--sky',col);
   // 7 Tage ab dem heutigen Tag am Ort (auch bei älterem Zwischenstand)
   const today=dayKey(now);let s=d.time.findIndex(t=>dayKey(t+43200)===today);if(s<0)s=0;
   const idx=d.time.map((_,i)=>i).slice(s,s+7).filter(i=>d.temperature_2m_max[i]!=null);
+  tiles(s,now);
   const lo=Math.min(...idx.map(i=>d.temperature_2m_min[i])),hi=Math.max(...idx.map(i=>d.temperature_2m_max[i])),span=Math.max(1,hi-lo);
   $('days').innerHTML=idx.map((i,n)=>{
     const a=d.temperature_2m_min[i],b=d.temperature_2m_max[i],p=d.precipitation_probability_max[i],t=d.time[i]+43200,key=dayKey(t),isOpen=openDay===key;
@@ -252,6 +260,99 @@ function umbrella(now,v){
   const s=Math.min(q?q.start:Infinity,i<0?Infinity:h.time[i]-3600);
   $('umb').hidden=s===Infinity;
   if(s!==Infinity)$('umbt').textContent='Regenschirm mitnehmen: '+(s<=now?'Regen jetzt':'Regen ab etwa '+clock(s)+' Uhr');
+}
+
+/* ---------- Heute: Luft, UV, Sonne, Niederschlag ---------- */
+async function loadAir(p,my){
+  try{const j=await getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?'+new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:'auto',timeformat:'unixtime',current:'european_aqi'}));
+    if(my!==seq)return;air=j.current.european_aqi;render()}catch{}
+}
+function tiles(i,now){
+  const d=data.daily,uv=d.uv_index_max[i],u=uv==null?null:Math.round(uv),set=d.sunset[i],rise=d.sunrise[i];
+  const a=air==null?null:[[20,'Gut','#2fa866'],[40,'Akzeptabel','#8dbb3a'],[60,'Mäßig','#e8b90c'],[80,'Schlecht','#e5702a'],[100,'Sehr schlecht','#c9302c'],[1e9,'Extrem schlecht','#7d2181']].find(x=>air<=x[0]);
+  const ut=u==null?'–':u<3?'Niedrig':u<6?'Mittel':u<8?'Hoch':u<11?'Sehr hoch':'Extrem';   // Stufen: Bundesamt für Strahlenschutz
+  const un=u==null?'':set>rise&&now>set?'Für heute vorbei':u<3?'Meist kein Schutz nötig':u<8?'Sonnenschutz nötig':'Mittags drinnen bleiben, Schutz nötig';
+  const t=(h,b,x)=>`<div><small>${h}</small><b>${b}</b><small>${x}</small></div>`;
+  $('tiles').innerHTML=t('Luftqualität',a?`<i class="dot" style="background:${a[2]}"></i>${a[1]}`:'–',a?`Europäischer Index ${r0(air)}`:'Keine Daten')
+    +t('UV-Strahlung',ut+(u==null?'':' ('+u+')'),un)
+    +t('Sonne',set>rise?clock(rise)+' bis '+clock(set):'–',set>rise?Math.floor((set-rise)/3600)+' Std. '+Math.floor((set-rise)%3600/60)+' Min. Tageslicht':'Kein Auf- oder Untergang')
+    +t('Niederschlag',mm(d.precipitation_sum[i]??0)+' mm','Ganzer Tag');
+}
+
+/* ---------- Heute am Himmel: nur, was hier sichtbar ist ----------
+   Rechnung: astronomy-engine. Sternschnuppen: Working List der International Meteor Organization
+   [Name, Sonnenlänge J2000 beim Maximum, Radiant RA in Grad, Dekl. in Grad, Rate ZHR]. */
+const SHOWERS=[['Quadrantiden',283.15,230,49,80],['Lyriden',32.32,271,34,18],['Eta-Aquariiden',45.5,338,-1,50],['Südliche Delta-Aquariiden',128,340,-16,25],['Perseiden',140,48,58,110],['Orioniden',208,95,16,20],['Leoniden',235.27,152,22,15],['Geminiden',262.2,112,33,150],['Ursiden',270.7,217,76,10]];
+const CLEAR=40;   // höchstens so viel Prozent Wolken gelten als freie Sicht
+let libP;
+const lib=()=>libP??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js';s.integrity='sha384-LTVHvxfbG3XHla4Lu0C0s9U18B2sBOuzJIeOoVHm2t05SOOORvMbBMEVjXrGau9g';s.crossOrigin='anonymous';s.onload=()=>ok(self.Astronomy);s.onerror=()=>{libP=null;s.remove();no()};document.head.append(s)});
+const EV={
+  moon:'<circle cx="18" cy="18" r="13" fill="#f4d98a"/><circle cx="13" cy="14" r="3" fill="#e0c06a"/><circle cx="22" cy="21" r="4" fill="#e0c06a"/>',
+  star:'<path d="M6 30 22 14" stroke="#58a9e0" stroke-width="3" stroke-linecap="round"/><path d="m25 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffc233"/>',
+  ecl:'<circle cx="18" cy="18" r="13" fill="#ffc233"/><circle cx="23" cy="14" r="11" fill="#33445a"/>',
+  lecl:'<circle cx="18" cy="18" r="13" fill="#c0563a"/><path d="M18 5a13 13 0 0 1 0 26 17 17 0 0 0 0-26z" fill="#f4d98a"/>',
+  pl:'<circle cx="12" cy="21" r="7" fill="#f4a63a"/><circle cx="26" cy="12" r="4.500" fill="#58a9e0"/>'};
+const PL={Venus:'Venus',Mars:'Mars',Jupiter:'Jupiter',Saturn:'Saturn',Mercury:'Merkur'};
+async function sky(p,my){
+  const h=data.hourly;if(!h.cloud_cover)return;
+  let A;try{A=await lib()}catch{return}
+  if(my!==seq)return;
+  let ev=[];try{ev=events(A,p,h)}catch(e){console.warn(e)}
+  $('skysec').hidden=!ev.length;
+  $('sky').innerHTML=ev.map(e=>`<div class="ev"><svg viewBox="0 0 36 36" aria-hidden="true">${EV[e[0]]}</svg><div><b>${esc(e[1])}</b><p>${esc(e[2])}</p></div></div>`).join('');
+}
+function events(A,p,h){
+  const now=Date.now(),H=36e5,D=24*H,obs=new A.Observer(p.lat,p.lon,data.elevation||0),out=[];
+  const cloud=t=>h.cloud_cover[Math.round((t/1000-h.time[0])/3600)]??100;
+  const eq=(b,t)=>A.Equator(b,new Date(t),obs,true,true);
+  const hor=(ra,dec,t)=>A.Horizon(new Date(t),obs,ra,dec,'normal');
+  const pos=(b,t)=>{const e=eq(b,t),q=hor(e.ra,e.dec,t);return{alt:q.altitude,az:q.azimuth,vec:e.vec}};
+  const hm=t=>clock(t/1000),dir=az=>['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'][Math.round(az/45)%8];
+  // Dunkle Zeit der laufenden oder kommenden Nacht (Sonne mindestens 6 Grad unter dem Horizont)
+  let a=now,b=0;
+  if(pos('Sun',now).alt>-6){const x=A.SearchAltitude('Sun',obs,-1,new Date(now),1,-6);a=x?x.date.getTime():0}
+  if(a){const x=A.SearchAltitude('Sun',obs,1,new Date(a+6e4),1,-6);b=x?x.date.getTime():a+D}
+  const T=[];if(a)for(let t=a;t<=b;t+=15*6e4)T.push(t);
+  const mid=a?(a+b)/2:now;
+  // längster zusammenhängender Zeitraum mit freier Sicht, in dem die Bedingung gilt (mindestens 30 Minuten)
+  const win=f=>{let best=null,cur=null;for(const t of T){if(cloud(t)<=CLEAR&&f(t)){cur?cur[1]=t:cur=[t,t];if(!best||cur[1]-cur[0]>best[1]-best[0])best=cur}else cur=null}return best&&best[1]-best[0]>=30*6e4?best:null};
+  const way=(b,w)=>{const x=dir(pos(b,w[0]).az),y=dir(pos(b,w[1]).az);return x===y?'im '+x:'erst im '+x+', später im '+y};
+  const span=w=>(w[0]-now<9e5?'Jetzt':hm(w[0]))+' bis '+hm(w[1])+' Uhr';
+  // Vollmond: nur in der Nacht, die dem genauen Zeitpunkt am nächsten liegt
+  const fm=A.SearchMoonPhase(180,new Date(mid-D/2),1);
+  if(fm){const w=win(t=>pos('Moon',t).alt>3);out.push(['moon','Heute ist Vollmond',w?`Gut zu sehen: ${span(w)}, ${way('Moon',w)}.`:'Er bleibt voraussichtlich hinter Wolken oder unter dem Horizont.'])}
+  // Sonnenfinsternis heute am Tag
+  const se=A.SearchLocalSolarEclipse(new Date(now-3*H),obs),sb=se.partial_begin.time.date.getTime(),sz=se.partial_end.time.date.getTime();
+  if(sz>now&&sb<now+D&&dayKey(sb/1000)===dayKey(now/1000)&&se.obscuration>=.03){
+    let ok=[];for(let t=Math.max(sb,now);t<=sz;t+=6e5)if(cloud(t)<=CLEAR&&pos('Sun',t).alt>1)ok.push(t);
+    if(ok.length>1)out.push(['ecl','Sonnenfinsternis',`${hm(sb)} bis ${hm(sz)} Uhr, Höhepunkt ${hm(se.peak.time.date.getTime())} Uhr mit ${Math.round(se.obscuration*100)} % Bedeckung. Nie ohne Sonnenfinsternisbrille hinsehen.`]);
+  }
+  if(!T.length)return out;
+  // Mondfinsternis (Halbschattenfinsternisse sind kaum zu erkennen und fehlen)
+  const le=A.SearchLunarEclipse(new Date(a-6*H)),lp=le.peak.date.getTime(),ls=le.sd_partial*6e4;
+  if(le.kind!=='penumbral'&&ls){const w=win(t=>Math.abs(t-lp)<=ls&&pos('Moon',t).alt>2);if(w)out.push(['lecl',le.kind==='total'?'Totale Mondfinsternis':'Teilweise Mondfinsternis',`Zu sehen: ${span(w)}, ${way('Moon',w)}. Höhepunkt ${hm(lp)} Uhr.`])}
+  // Sternschnuppen in der Nacht des Maximums
+  const lon=A.SunPosition(new Date(mid)).elon-.01397*((mid/D/365.25)-30),ill=A.Illumination('Moon',new Date(mid)).phase_fraction;
+  for(const [n,L,ra,dec,z] of SHOWERS){
+    const off=((L-lon+540)%360-180)/.9856;if(Math.abs(off)>.5)continue;
+    const alt=t=>hor(ra/15,dec,t).altitude,w=win(t=>alt(t)>15&&pos('Sun',t).alt<-10);if(!w)continue;
+    let best=w[0];for(let t=w[0];t<=w[1];t+=9e5)if(alt(t)>alt(best))best=t;
+    const rate=Math.max(5,Math.round(z*Math.sin(alt(best)*Math.PI/180)/5)*5),bright=ill>.5&&pos('Moon',best).alt>0;
+    out.push(['star','Sternschnuppen: '+n,`Heute ist das Maximum. Beste Zeit: gegen ${hm(best)} Uhr (${span(w)}). An sehr dunklen Orten bis etwa ${rate} pro Stunde, in der Stadt deutlich weniger.${bright?' Der helle Mond stört.':''}`]);
+  }
+  // Enge Begegnungen von Mond und Planeten
+  const B=['Moon',...Object.keys(PL)],nm=x=>x==='Moon'?'Mond':PL[x];
+  for(let i=0;i<B.length;i++)for(let k=i+1;k<B.length;k++){
+    const lim=i?1.5:4,sep=t=>A.AngleBetween(eq(B[i],t).vec,eq(B[k],t).vec);if(sep(mid)>lim+4)continue;
+    const w=win(t=>pos(B[i],t).alt>7&&pos(B[k],t).alt>7&&sep(t)<=lim);if(!w)continue;
+    const m=(w[0]+w[1])/2;out.push(['pl',`${nm(B[i])} trifft ${nm(B[k])}`,`${span(w)}, ${way(B[k],w)}, nur etwa ${sep(m).toLocaleString('de-DE',{maximumFractionDigits:1})}° auseinander. Mit bloßem Auge zu sehen.`]);
+  }
+  // Planeten in Erdnähe (Opposition)
+  for(const x of ['Mars','Jupiter','Saturn']){
+    const o=A.SearchRelativeLongitude(x,0,new Date(mid-1.5*D)).date.getTime();if(Math.abs(o-mid)>1.5*D)continue;
+    const w=win(t=>pos(x,t).alt>10);if(w)out.push(['pl',PL[x]+' ist besonders hell',`Er steht der Sonne genau gegenüber. Zu sehen: ${span(w)}, ${way(x,w)}.`]);
+  }
+  return out;
 }
 
 /* ---------- Suche und gemerkte Orte ---------- */
