@@ -58,13 +58,12 @@ h2{font-size:17px;margin:0 0 8px}
 header .hours{margin-top:16px;padding-top:12px;scrollbar-width:none}
 header .hours::-webkit-scrollbar{display:none}
 header .h span{color:#fff}header .h em{color:#d3ebff}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
-.tiles small{display:block;color:var(--soft);font-size:14px}.tiles b{display:block;font-size:19px;line-height:1.3}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.tile svg{width:28px;height:28px;flex:none}.tile b{display:block;font-size:21px;font-weight:600;line-height:1.2}.tile small{display:block;font-size:16px;line-height:1.25;color:var(--soft)}
 .ev{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:8px 0}
 .ev svg{width:36px;height:36px}.ev b{display:block}.ev p{margin:0;color:var(--soft);font-size:15px}
-.tile{text-align:start;display:block;width:100%;align-self:start}
-.tile small:first-child,.term{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
+.tile{text-align:start;display:flex;align-items:center;gap:10px;min-height:48px}
+.term{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
 .term{min-height:0;padding:8px 0;margin:-8px 0}
 #info{border:0;padding:0;width:min(640px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
 #info::backdrop{background:#0008}
@@ -94,7 +93,7 @@ footer a{color:inherit}
 .row small{display:block;color:var(--soft);font-size:14px}
 .row .del{width:44px;color:var(--soft);font-size:22px;display:grid;place-items:center}
 #panel h2{margin:22px 0 2px}
-@media(max-width:350px){.day span:first-child{font-size:14px;white-space:nowrap}.day{grid-template-columns:70px 30px 44px 30px 1fr 32px;gap:4px}.now b{font-size:70px}}
+@media(max-width:350px){.tile{gap:7px}.tile svg{width:24px;height:24px}.tile b{font-size:18px}.tile small{font-size:15px}.day span:first-child{font-size:14px;white-space:nowrap}.day{grid-template-columns:70px 30px 44px 30px 1fr 32px;gap:4px}.now b{font-size:70px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -380,14 +379,16 @@ function tiles(i,now){
   const d=data.daily,uv=d.uv_index_max[i],u=uv==null?null:Math.round(uv),set=d.sunset[i],rise=d.sunrise[i];
   const a=air==null?null:[[20,'Gut','#2fa866'],[40,'Akzeptabel','#8dbb3a'],[60,'Mäßig','#e8b90c'],[80,'Schlecht','#e5702a'],[100,'Sehr schlecht','#c9302c'],[1e9,'Extrem schlecht','#7d2181']].find(x=>air<=x[0]);
   const ut=u==null?'–':u<3?'Niedrig':u<6?'Mittel':u<8?'Hoch':u<11?'Sehr hoch':'Extrem';   // Stufen: Bundesamt für Strahlenschutz
-  const un=u==null?'':set>rise&&now>set?'Für heute vorbei':u<3?'Meist kein Schutz nötig':u<8?'Sonnenschutz nötig':'Mittags drinnen bleiben, Schutz nötig';
-  const t=(k,h,b,x)=>`<button class="tile" data-t="${k}"><small>${h}</small><b>${b}</b><small>${x}</small></button>`,rp=dayRisk(i,now);
-  $('tiles').innerHTML=t('temp','Temperatur',r0(d.temperature_2m_min[i])+' bis '+r0(d.temperature_2m_max[i])+'°','Tiefst- und Höchstwert')
-    +t('regen','Niederschlag',mm(d.precipitation_sum[i]??0)+' mm','Ganzer Tag')
-    +t('luft','Luftqualität',a?`<i class="dot" style="background:${a[2]}"></i>${a[1]}`:'–',a?`Europäischer Index ${r0(air)}`:'Keine Daten')
-    +t('uv','UV-Strahlung',ut+(u==null?'':' ('+u+')'),un)
-    +t('sonne','Sonne',set>rise?clock(rise)+' bis '+clock(set):'–',set>rise?Math.floor((set-rise)/3600)+' Std. '+Math.floor((set-rise)%3600/60)+' Min. Tageslicht':'Kein Auf- oder Untergang')
-    +t('risiko','Regenrisiko',rp==null?'–':r0(rp)+' %','Rest des Tages');
+  const G={temp:['var(--c-temp)','<path d="M14 14.500V5a2.500 2.500 0 0 0-5 0v9.500a4.500 4.500 0 1 0 5 0zM11.500 9v8M18 6h3M18 10h2"/>'],regen:['var(--rain)','<path d="M12 3c4 5 6.500 8 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 11 8 8 12 3z"/>'],
+    luft:[a?a[2]:'var(--soft)','<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2"/>'],uv:['#e5a50a','<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>'],
+    sonne:['#ee8a2c','<path d="M3 18h18M6.500 18a5.500 5.500 0 0 1 11 0M12 4v4M4.500 10.500 6 12M19.500 10.500 18 12M8 21.500h8"/>'],risiko:['var(--rain)','<path d="M7 15a4 4 0 0 1 .3-8A5.500 5.500 0 0 1 18 8.500a3.300 3.300 0 0 1-.5 6.500zM8.500 18l-1 3M12.500 18l-1 3M16.500 18l-1 3"/>']};
+  const t=(k,h,b)=>`<button class="tile" data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="${G[k][0]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[k][1]}</svg><span><b>${b}</b><small>${h}</small></span></button>`,rp=dayRisk(i,now);
+  $('tiles').innerHTML=t('temp','Temperatur',r0(d.temperature_2m_min[i])+' bis '+r0(d.temperature_2m_max[i])+'°')
+    +t('risiko','Regenrisiko',rp==null?'–':r0(rp)+' %')
+    +t('luft','Luftqualität',a?a[1]:'–')
+    +t('regen','Niederschlag',mm(d.precipitation_sum[i]??0)+' mm')
+    +t('uv',u>=3&&now<set?'Sonnenschutz!':'UV-Strahlung',ut)
+    +(set>rise?now<rise?t('sonne','Aufgang',clock(rise)):t('sonne','Untergang',clock(set)):t('sonne','Sonne','–'));
 }
 
 /* ---------- Begriffe: ein Satz Erklärung, dazu Einordnung ----------
