@@ -654,13 +654,13 @@ $('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;const k=b.da
 
 /* ---------- Start und Auffrischen (alle 15 Minuten, nur wenn sichtbar) ---------- */
 // Neue Fassung der App selbst holen: iPhones halten Apps vom Home-Bildschirm sonst tagelang auf dem alten Stand.
-let checked=Date.now();
+let checked=0;   // 0: auch gleich beim Start prüfen, denn GitHub lässt das iPhone 10 Minuten lang den alten Stand zeigen
 async function update(){
   if(document.hidden||!$('panel').hidden||$('info').open||Date.now()-checked<6e5)return;checked=Date.now();
-  try{const r=await fetch(location.pathname,{cache:'reload'}),n=r.headers.get('last-modified');
+  try{const r=await fetch(location.href.split('#')[0],{cache:'reload'}),n=r.headers.get('last-modified');
     if(r.ok&&n&&Date.parse(n)-Date.parse(document.lastModified)>2000&&sessionStorage.getItem('wetter.neu')!==n){sessionStorage.setItem('wetter.neu',n);location.reload()}}catch{}
 }
-document.addEventListener('visibilitychange',update);setInterval(update,60000);
+document.addEventListener('visibilitychange',update);setInterval(update,60000);update();
 const refresh=()=>{if(document.hidden||!place||!$('panel').hidden||Date.now()-loadedAt<9e5)return;place.gps?locate():load(place)};
 document.addEventListener('visibilitychange',refresh);addEventListener('online',refresh);setInterval(refresh,60000);
 locate();   // Standard ist immer der eigene Standort
