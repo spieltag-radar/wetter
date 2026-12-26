@@ -65,8 +65,9 @@ header .h span{color:#fff}header .h em{color:#d3ebff}
 .tile{text-align:start;display:flex;align-items:center;gap:10px;min-height:48px}
 .term{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
 .term{min-height:0;padding:8px 0;margin:-8px 0}
-#info{border:0;padding:0;width:min(640px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
+#info{outline:0;overscroll-behavior:contain;border:0;padding:0;width:min(640px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
 #info::backdrop{background:#0008}
+#infob::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--soft);opacity:.5;margin:-10px auto 12px}
 #infob{padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
 #info h2{font-size:22px;margin:0 0 6px}#info h3{font-size:15px;color:var(--soft);font-weight:600;margin:18px 0 2px}
 #info p{margin:0}#info dl{margin:0}#info dt{font-weight:600;margin-top:12px}#info dd{margin:0}
@@ -118,7 +119,7 @@ footer a{color:inherit}
   <section><h2>Regen, nächste 6 Stunden</h2><p id="rtext"></p><div class="rain" id="rain" aria-hidden="true"></div><div class="axis" id="axis"></div><p class="note" id="rnote"></p></section>
 </main>
 <footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Luftdaten: CAMS ENSEMBLE. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen: Deutscher Wetterdienst über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, nur für Deutschland.</footer>
-<dialog id="info" aria-labelledby="infoh"><div id="infob"></div></dialog>
+<dialog id="info" tabindex="-1" aria-labelledby="infoh"><div id="infob"></div></dialog>
 <div id="panel" role="dialog" aria-label="Ort suchen" hidden><div class="in">
   <div class="find"><input id="q" type="search" placeholder="Ort weltweit suchen" aria-label="Ort weltweit suchen" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="close">Fertig</button></div>
   <div id="list"></div>
@@ -435,36 +436,39 @@ const YR={temp:[1881,[7.7,8.1,7.8,8.4,7.8,8.1,6.7,7,7.1,7,7.2,7.8,8.1,8,7.3,7.4,
   regen:[1881,[829,1255,870,776,991,1063,772,926,945,873,859,833,727,882,919,996,891,848,843,952,912,841,828,812,889,916,759,838,898,1108,699,1005,934,1091,958,1008,898,856,940,772,602,1247,937,999,907,917,1080,812,725,1109,1120,844,799,718,1031,1072,913,968,1277,1117,1051,858,746,1062,939,871,855,882,648,1014,930,1080,716,997,952,980,879,1097,749,970,947,829,872,779,1312,1107,932,1142,958,1108,702,810,917,1019,864,772,997,1086,1016,987,1169,1066,972,989,862,1160,1077,1173,808,962,763,986,988,1062,1154,885,858,999,1159,1026,1184,1232,707,928,913,972,1050,934,968,1000,812,977,988,875,732,955,957,765,933,816,981,840,1019,1069,865]],
   sonne:[1951,[1712,1712,1907,1589,1659,1605,1731,1654,2021,1559,1742,1847,1627,1732,1428,1543,1771,1559,1609,1487,1817,1580,1666,1460,1616,1815,1415,1508,1517,1428,1458,1652,1652,1528,1718,1564,1439,1491,1756,1789,1743,1605,1591,1576,1526,1612,1790,1616,1597,1669,1651,1628,2108,1658,1750,1838,1851,1692,1730,1582,1983,1832,1533,1667,1862,1645,1815,2021,1932,2050,1805,2176,1846,1654,1952]]};
 // Zukunft: [von, bis, unten, Median, oben]
-const HIST={temp:{c:'--c-temp',u:' °C',med:8.2,lo:6,hi:13.4,t:'Jahrestemperatur',dig:1,f:[[2026,2030,9.7,null,10.2],[2021,2050,9.2,9.8,10.2],[2071,2100,11.4,12.2,12.9]]},
-  regen:{c:'--c-rain',u:' mm',med:934,lo:500,hi:1400,t:'Niederschlag im Jahr',dig:0,f:[[2021,2050,955,1047,1078],[2071,2100,954,1033,1114]]},
-  sonne:{c:'--c-sun',u:' Std.',med:1658,lo:1300,hi:2250,t:'Sonnenstunden im Jahr',dig:0,f:[]}};
+const HIST={temp:{c:'--c-temp',u:' °C',med:8.2,lo:6,hi:13.4,t:'Jahrestemperatur',n:'°C',tk:[6,8,10,12],dig:1,f:[[2026,2030,9.7,null,10.2],[2021,2050,9.2,9.8,10.2],[2071,2100,11.4,12.2,12.9]]},
+  regen:{c:'--c-rain',u:' mm',med:934,lo:500,hi:1400,t:'Niederschlag im Jahr',n:'mm',tk:[600,800,1000,1200,1400],dig:0,f:[[2021,2050,955,1047,1078],[2071,2100,954,1033,1114]]},
+  sonne:{c:'--c-sun',u:' Std.',med:1658,lo:1300,hi:2250,t:'Sonnenschein im Jahr',n:'Std.',tk:[1400,1600,1800,2000,2200],dig:0,f:[]}};
 const nf=(x,d=1)=>x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
 const svg=(h,b,l)=>`<svg viewBox="0 0 350 ${h}" role="img" aria-label="${l}">${b}</svg>`;
+const AX=42;   // Platz für die Zahlen der senkrechten Achse
 function history(k){
-  const H=HIST[k],[y0,v]=YR[k],end=H.f.length?2100:2025,L=4,R=346,top=30,bot=176;
+  const H=HIST[k],[y0,v]=YR[k],end=H.f.length?2100:2025,L=AX,R=346,top=30,bot=176;
   const x=y=>L+(y-y0)/(end-y0)*(R-L),y=a=>bot-(a-H.lo)/(H.hi-H.lo)*(bot-top),P=(a,b)=>x(a).toFixed(1)+' '+y(b).toFixed(1);
   const run=v.map((_,i)=>i<9?null:v.slice(i-9,i+1).reduce((p,q)=>p+q)/10);
   const c=`var(${H.c})`;
   let b=`<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" stroke="var(--line)"/>`;
+  b+=`<text class="v" x="0" y="14">${H.n}</text>`;
   if(end>2025)b+=`<rect x="${x(2026)}" y="${top-8}" width="${R-x(2026)}" height="${bot-top+8}" fill="var(--track)" opacity=".55"/><text x="${(x(2026)+R)/2}" y="14" text-anchor="middle">berechnet</text>`;
+  b+=H.tk.map(a=>`<line x1="${L}" x2="${R}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/><text x="${L-7}" y="${y(a)+4}" text-anchor="end">${a.toLocaleString('de-DE',{useGrouping:true})}</text>`).join('');
   b+=`<text x="${L}" y="14">gemessen</text><line x1="${L}" x2="${x(2025)}" y1="${y(H.med)}" y2="${y(H.med)}" stroke="var(--soft)" stroke-dasharray="4 4"/>`;
   b+=v.map((a,i)=>`<circle cx="${x(y0+i).toFixed(1)}" cy="${y(a).toFixed(1)}" r="1.600" fill="${c}" opacity=".5"/>`).join('');
   b+=`<path d="M${run.map((a,i)=>a==null?null:P(y0+i,a)).filter(Boolean).join('L')}" fill="none" stroke="${c}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>`;
-  b+=`<text class="v" x="${x(2025)-2}" y="${k==='regen'?bot-8:y(Math.max(run.at(-1),...v.slice(-14)))-7}" text-anchor="end">zuletzt ${nf(run.at(-1),H.dig)}</text>`;
+  b+=`<text class="v" x="${x(2025)-2}" y="${k==='regen'?bot-22:y(Math.max(run.at(-1),...v.slice(-14)))-7}" text-anchor="end">zuletzt ${nf(run.at(-1),H.dig)}</text>`;
   for(const [p,q,u,m,o] of H.f){
     const thin=m==null,cx=thin?x(2028):x((p+q)/2)+(p===2021?5:0),w=thin?4:12;
     b+=`<rect x="${cx-w/2}" y="${y(o)}" width="${w}" height="${y(u)-y(o)}" rx="${thin?2:4}" fill="${c}" opacity="${thin?1:.4}"/>`;
     if(!thin)b+=`<circle cx="${cx}" cy="${y(m)}" r="4.500" fill="${c}" stroke="var(--bg)" stroke-width="2"/><text class="v" x="${cx}" y="${y(o)-7}" text-anchor="middle">${nf(m,H.dig)}</text>`;
   }
-  b+=[[y0,'start'],[y0<1900?1950:1988,'middle'],[2025,end>2025?'middle':'end']].concat(end>2025?[[2050,'middle'],[2100,'end']]:[]).map(([a,t])=>`<text x="${x(a)+(a===2025&&end>2025?-7:a===2050?7:0)}" y="194" text-anchor="${t}">${a}</text>`).join('');
+  b+=[[y0,'start'],[y0<1900?1950:1988,'middle'],[2025,end>2025?'middle':'end']].concat(end>2025?[[2050,'middle'],[2100,'end']]:[]).map(([a,t])=>`<text x="${x(a)+(a===2025&&end>2025?-7:a===2050?7:0)}" y="195" text-anchor="${t}">${a}</text><line x1="${x(a)}" x2="${x(a)}" y1="${bot}" y2="${bot+5}" stroke="var(--soft)"/>`).join('')+`<text class="v" x="${(L+R)/2}" y="215" text-anchor="middle">Jahr</text>`;
   b+=`<g class="hit" hidden><line y1="${top-8}" y2="${bot}" stroke="var(--ink)"/><circle r="4.500" fill="${c}" stroke="var(--bg)" stroke-width="2"/></g>`;
-  return `<h4>${H.t}</h4><p class="cap" id="tip">Tippe in die Grafik, um einzelne Jahre zu sehen.</p>`+svg(200,b,`${H.t} ${y0} bis 2025, Median ${nf(H.med,H.dig)}${H.u}`).replace('<svg',`<svg data-h="${k}"`)
+  return `<h4>${H.t} (${H.n==='Std.'?'Stunden':H.n})</h4><p class="cap" id="tip">Tippe in die Grafik, um einzelne Jahre zu sehen.</p>`+svg(220,b,`${H.t} ${y0} bis 2025, Median ${nf(H.med,H.dig)}${H.u}`).replace('<svg',`<svg data-h="${k}"`)
     +`<p class="cap">Punkte: einzelne Jahre. Linie: Mittel aus zehn Jahren. Gestrichelt: Median ${nf(H.med,H.dig)}${H.u}${H.u.endsWith('.')?'':'.'}${H.f.length?' Balken: Spanne der Klimarechnungen für 2021 bis 2050 und 2071 bis 2100 ohne wirksamen Klimaschutz, Punkt darin: mittlerer Wert.'+(k==='temp'?' Schmaler Balken: Vorhersage bis 2030.':''):''}</p>`;
 }
 function hover(e){
   const g=e.target.closest?.('svg[data-h]');if(!g)return;
   const H=HIST[g.dataset.h],[y0,v]=YR[g.dataset.h],end=H.f.length?2100:2025,r=g.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*350;
-  const i=Math.max(0,Math.min(v.length-1,Math.round((px-4)/342*(end-y0)))),X=4+i/(end-y0)*342,h=g.querySelector('.hit');
+  const i=Math.max(0,Math.min(v.length-1,Math.round((px-AX)/(346-AX)*(end-y0)))),X=AX+i/(end-y0)*(346-AX),h=g.querySelector('.hit');
   h.removeAttribute('hidden');h.firstChild.setAttribute('x1',X);h.firstChild.setAttribute('x2',X);h.lastChild.setAttribute('cx',X);h.lastChild.setAttribute('cy',176-(v[i]-H.lo)/(H.hi-H.lo)*146);
   $('tip').innerHTML=`<b>${y0+i}: ${nf(v[i],H.dig)}${H.u}</b>`;
 }
@@ -510,11 +514,38 @@ function info(k){
   $('infob').innerHTML=`<h2 id="infoh">${i.h}</h2><p>${i.e}</p>${today(k)}`+(!i.f?'':here
     ?`<h3>Einordnung für ${i.r}</h3>${HIST[k]?history(k):''}${MORE[k]?.()||''}<details><summary>In Worten</summary><dl>${i.f.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></details><p class="note">Quellen: ${i.q.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}</p>`
     :`<p class="note">Die historische Einordnung gibt es bisher nur für ${i.r}.</p>`)+'<button data-close>Schließen</button>';
-  $('info').showModal();$('info').scrollTop=0;
+  modal();
 }
 for(const x of ['pointermove','pointerdown'])$('infob').addEventListener(x,hover);
+// Hintergrund festhalten, solange ein Fenster offen ist. overflow:hidden allein reicht auf dem iPhone nicht.
+let held=null;
+function hold(on){
+  const b=document.body.style;
+  if(on&&held==null){held=scrollY;b.cssText=`position:fixed;left:0;right:0;top:${-held}px`}
+  else if(!on&&held!=null){const y=held;held=null;b.cssText='';scrollTo(0,y)}
+}
+function modal(){hold(true);$('info').showModal();$('info').focus();$('info').scrollTop=0}
+$('info').addEventListener('close',()=>{hold(false);$('info').style.transform=''});
+// Fenster mit dem Finger nach unten wegziehen (nur, wenn es ganz oben steht, sonst wird gescrollt)
+{
+  const w=$('info');let p=null;
+  const calm=matchMedia('(prefers-reduced-motion:reduce)');
+  w.addEventListener('touchstart',e=>{p=e.touches.length===1&&w.scrollTop<=0?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:e.timeStamp,d:0,on:false}:null},{passive:true});
+  w.addEventListener('touchmove',e=>{
+    if(!p)return;const x=e.touches[0].clientX-p.x,y=e.touches[0].clientY-p.y;
+    if(!p.on){if(!x&&!y)return;if(e.touches.length>1||y<=0||Math.abs(x)>y){p=null;return}p.on=true}
+    if(e.cancelable)e.preventDefault();p.d=Math.max(0,y);w.style.transform=`translateY(${p.d}px)`;
+  },{passive:false});
+  const end=async e=>{
+    if(!p?.on)return p=null;
+    const d=p.d,go=e.type==='touchend'&&(d>90||d>30&&d/(e.timeStamp-p.t)>.5);p=null;
+    const a=w.animate([{transform:`translateY(${d}px)`},{transform:go?'translateY(100%)':'none'}],{duration:calm.matches?0:180,easing:'ease-out'});
+    w.style.transform=go?'translateY(100%)':'';await a.finished.catch(()=>{});if(go)w.close();
+  };
+  w.addEventListener('touchend',end);w.addEventListener('touchcancel',end);
+}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),w=WARN[e.target.closest('[data-w]')?.dataset.w];
-  if(w){$('infob').innerHTML=`<h2 id="infoh">${esc(w.h)}</h2><p><b>${esc(w.t)}</b></p><p style="margin-top:12px">${esc(w.d)}</p>${w.i?`<h3>Was du tun solltest</h3><p>${esc(w.i)}</p>`:''}<p class="note">Quelle: Deutscher Wetterdienst</p><button data-close>Schließen</button>`;$('info').showModal();$('info').scrollTop=0}
+  if(w){$('infob').innerHTML=`<h2 id="infoh">${esc(w.h)}</h2><p><b>${esc(w.t)}</b></p><p style="margin-top:12px">${esc(w.d)}</p>${w.i?`<h3>Was du tun solltest</h3><p>${esc(w.i)}</p>`:''}<p class="note">Quelle: Deutscher Wetterdienst</p><button data-close>Schließen</button>`;modal()}
   else if(b)info(b.dataset.t);else if(e.target===$('info')||e.target.closest('[data-close]'))$('info').close()});
 
 /* ---------- Heute am Himmel: nur, was hier sichtbar ist ----------
@@ -597,7 +628,7 @@ function events(A,p,h){
 let found=[],timer,qseq=0;
 const row=(p,i,k)=>`<div class="row"><button class="go" data-${k}="${i}">${esc(p.name)}<small>${esc(p.sub)}</small></button>${k==='f'?`<button class="del" data-x="${i}" aria-label="${esc(p.name)} entfernen">×</button>`:`<button class="del" data-s="${i}" aria-label="${esc(p.name)} speichern" aria-pressed="${store.get('favs',[]).some(f=>same(f,p))}">${starSvg(store.get('favs',[]).some(f=>same(f,p)))}</button>`}</div>`;
 function favs(){const f=store.get('favs',[]);$('list').innerHTML=`<h2>Orte</h2><p class="note">${f.length} von ${MAX} gespeichert.${f.length?' Oben auf der Startseite wischst du zwischen ihnen.':''}</p><div class="row"><button class="go" data-g="1">Mein Standort</button></div>`+f.map((p,i)=>row(p,i,'f')).join('')+(f.length?'':'<p class="note">Such einen Ort und tippe auf den Stern daneben, um ihn zu speichern.</p>')}
-function show(on){$('panel').hidden=!on;document.body.style.overflow=on?'hidden':'';if(on){$('q').value='';favs();$('q').focus()}else{qseq++;clearTimeout(timer);$('open').focus()}}
+function show(on){$('panel').hidden=!on;hold(on);if(on){$('q').value='';favs();$('q').focus()}else{qseq++;clearTimeout(timer);$('open').focus()}}
 const hits=t=>`<p class="note" role="status">${t}</p>`+found.map((p,i)=>row(p,i,'r')).join('');
 async function search(){
   const q=$('q').value.trim(),my=++qseq;
