@@ -53,7 +53,7 @@ h2{font-size:17px;margin:0 0 8px}
 .axis{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:4px}
 .note{color:var(--soft);font-size:13px;margin:8px 0 0}
 .umb{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#14304d;border-radius:12px;padding:8px 14px 8px 10px;margin:14px 0 0;font-weight:600;line-height:1.25}
-.umb svg{flex:none;width:32px;height:32px}
+.umb svg{flex:none;width:32px;height:32px}.umb .no{display:none}.umb.dry{background:#ffffff24;color:#fff;font-weight:400}.umb.dry .no{display:inline}.umb.dry .top{fill:#c3cedb}.umb.dry .st{stroke:#c3cedb}
 header .hours{margin-top:16px;padding-top:12px;scrollbar-width:none}
 header .hours::-webkit-scrollbar{display:none}
 header .h span{color:#fff}header .h em{color:#d3ebff}
@@ -105,7 +105,7 @@ footer a{color:inherit}
     <button id="open" aria-label="Ort suchen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m16 16 5 5"/></svg></button></div>
   <div class="now"><b id="temp">–°</b><span id="icon"></span></div>
   <p id="desc" aria-live="polite">Wetter wird geladen …</p><p id="sub"></p>
-  <p class="umb" id="umb" hidden><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M3 17a13 13 0 0 1 26 0c-2-2.200-6.500-2.200-8.700 0-2-2.200-6.600-2.200-8.600 0-2.200-2.200-6.700-2.200-8.700 0z" fill="#1673c9"/><path d="M16 2v2M16 16v9.500a3 3 0 0 0 6 0" stroke="#14304d" stroke-width="2.400"/></svg><span id="umbt"></span></p>
+  <p class="umb" id="umb" hidden><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M3 17a13 13 0 0 1 26 0c-2-2.200-6.500-2.200-8.700 0-2-2.200-6.600-2.200-8.600 0-2.200-2.200-6.700-2.200-8.700 0z" fill="#1673c9" class="top"/><path class="st" d="M16 2v2M16 16v9.500a3 3 0 0 0 6 0" stroke="#14304d" stroke-width="2.400"/><path class="no" d="M4 28 28 4" stroke="#ff7a6b" stroke-width="3.400"/></svg><span id="umbt"></span></p>
   <div class="hours" id="hours" tabindex="0" aria-label="Nächste 24 Stunden"></div>
 </div></header>
 <div id="warn"></div>
@@ -234,10 +234,22 @@ function head(){
   $('star').hidden=!!place.gps;$('loc').querySelector('svg').setAttribute('fill',place.gps?'currentColor':'none');$('star').setAttribute('aria-pressed',on);
   $('star').innerHTML=`<svg width="25" height="25" viewBox="0 0 24 24" fill="${on?'#ffc233':'none'}" stroke="${on?'#ffc233':'currentColor'}" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z"/></svg>`;
 }
-const hourCell=(i,label)=>{const h=data.hourly,p=h.precipitation_probability[i];
-  return `<div class="h"><span>${label||fmt(h.time[i],{hour:'2-digit'}).replace(/\D/g,'')+' Uhr'}</span>${icon(h.weather_code[i],h.is_day[i])}<b>${r0(h.temperature_2m[i])}°</b><em>${p>=10?r0(p)+' %':''}</em></div>`};
+/* Regen: eine Regel für Stundensymbol, Tagessymbol, Regenschirm und Regentext, damit sich nichts widerspricht.
+   Menge und Risiko gelten bei Open-Meteo für die Stunde VOR dem Zeitstempel, "07 Uhr" (7 bis 8 Uhr) steht also in Zeile i+1.
+   Nass: ab 0,1 mm und 30 % Risiko, oder ab 60 % Risiko, oder ab 0,5 mm. */
+const wet=i=>{const h=data.hourly,p=h.precipitation_probability[i+1]??0,a=h.precipitation[i+1]??0;return a>=.1&&p>=30||p>=60||a>=.5};
+const isWet=c=>/rain|snow|storm/.test(kind(c));
+const cover=c=>c<20?0:c<40?1:c<75?2:3;
+function hourCode(i){
+  const h=data.hourly,c=h.weather_code[i],n=h.weather_code[i+1];
+  if(wet(i))return isWet(n??0)?n:h.temperature_2m[i]<1?71:61;
+  return isWet(c)?cover(h.cloud_cover?.[i]??100):c;
+}
+const hourCell=(i,label)=>{const h=data.hourly,p=h.precipitation_probability[i+1];
+  return `<div class="h"><span>${label||fmt(h.time[i],{hour:'2-digit'}).replace(/\D/g,'')+' Uhr'}</span>${icon(hourCode(i),h.is_day[i])}<b>${r0(h.temperature_2m[i])}°</b><em>${p>=10?r0(p)+' %':wet(i)?mm(h.precipitation[i+1])+' mm':''}</em></div>`};
 function render(){
-  const c=data.current,d=data.daily,h=data.hourly,now=Date.now()/1000;
+  const d=data.daily,h=data.hourly,now=Date.now()/1000,c={...data.current},st=h.time.findIndex(t=>t+3600>now);
+  if(st>=0&&isWet(c.weather_code)&&!wet(st))c.weather_code=hourCode(st);
   $('main').hidden=false;
   $('temp').textContent=r0(c.temperature_2m)+'°';$('icon').innerHTML=icon(c.weather_code,c.is_day);
   $('desc').textContent=TEXT[c.weather_code]??'Unbekannt';
@@ -259,25 +271,25 @@ function render(){
     }
     return `<div><button class="day" data-k="${key}" aria-expanded="${isOpen}"><span>${name}</span>${icon(code,lit)}<span class="p">${p>=5?r0(p)+' %':''}</span><span class="lo">${r0(a)}°</span><span class="track"><i style="left:${(a-lo)/span*100}%;right:${(hi-b)/span*100}%;min-width:6px"></i></span><span class="hi">${r0(b)}°</span></button>${more}</div>`}).join('');
   rain(now);
-  const st=h.time.findIndex(t=>t+3600>now);
   $('hours').innerHTML=st<0?'':h.time.slice(st,st+24).map((_,k)=>hourCell(st+k,k?'':'Jetzt')).join('');
   $('stand').textContent='Stand '+new Date(loadedAt).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr'+(data.timezone!==Intl.DateTimeFormat().resolvedOptions().timeZone?', Zeiten in Ortszeit':'')+'.';
 }
 function rain(now){
   // Jeder Wert ist die Summe der 15 Minuten VOR seinem Zeitstempel.
   const m=data.minutely_15,v=m.time.map((t,i)=>({end:t,start:t-900,mm:m.precipitation[i]??0,snow:m.snowfall?.[i]>0})).filter(x=>x.end>now).slice(0,24);
-  const wet=x=>x.mm>=.1,f=v.findIndex(wet),box=$('rain');
+  const hr=x=>data.hourly.time.findIndex(t=>t<=x.start&&t+3600>x.start),on=x=>{const i=hr(x);return x.mm>=.1&&(i<0||wet(i))},f=v.findIndex(on),box=$('rain'),may=v.find(x=>hr(x)>=0&&wet(hr(x)));
   let t;
   if(!v.length)t='Keine aktuellen Werte.';
-  else if(f<0)t='Es bleibt voraussichtlich trocken.';
+  else if(f<0&&may)t=`Regen oder Schnee möglich ab etwa ${clock(Math.max(may.start,now))} Uhr (Risiko ${r0(data.hourly.precipitation_probability[hr(may)+1])} %).`;
+  else if(f<0)t=v.some(x=>x.mm>=.1)?'Es bleibt voraussichtlich trocken, höchstens ein paar Tropfen.':'Es bleibt voraussichtlich trocken.';
   else{
-    const w=v[f].snow?'Schnee':'Regen';let e=v.findIndex((x,i)=>i>f&&!wet(x));
+    const w=v[f].snow?'Schnee':'Regen';let e=v.findIndex((x,i)=>i>f&&!on(x));
     const peak=Math.max(...v.map(x=>x.mm))*4,force=w==='Schnee'?'':peak<2.5?', leicht':peak<10?', mäßig':', stark';
     t=v[f].start<=now?`${w} jetzt${force}`:`${w} ab etwa ${clock(v[f].start)} Uhr${force}`;
     t+=e<0?', hält voraussichtlich an.':`, Pause oder Ende gegen ${clock(v[e].start)} Uhr.`;
   }
   $('rtext').textContent=t;
-  umbrella(now,v);
+  umbrella(now,v,on);
   const max=Math.max(1,...v.map(x=>x.mm));
   box.className='rain'+(f>=0&&v[f].snow?' snow':'');box.hidden=$('axis').hidden=f<0;
   box.innerHTML=v.map(x=>`<i style="height:${x.mm>0?Math.max(4,x.mm/max*100):0}%"></i>`).join('');
@@ -286,14 +298,17 @@ function rain(now){
   $('rnote').textContent=f<0?'':`Zusammen etwa ${mm(sum)} mm. Vorhersage aus Wettermodellen, kein Live-Radar.`;
 }
 
-// Regenschirm: Regen (kein Schnee) in den nächsten 6 Stunden, aus 15-Minuten-Werten
-// oder aus Stundenwerten mit mindestens 50 % Risiko und 0,2 mm.
-function umbrella(now,v){
-  const h=data.hourly,q=v.find(x=>x.mm>=.1&&!x.snow);
-  const i=h.time.findIndex((t,k)=>t>now&&t<=now+21600&&h.precipitation_probability[k]>=50&&h.precipitation[k]>=.2&&kind(h.weather_code[k])!=='snow');
-  const s=Math.min(q?q.start:Infinity,i<0?Infinity:h.time[i]-3600);
-  $('umb').hidden=s===Infinity;
-  if(s!==Infinity)$('umbt').textContent='Regenschirm mitnehmen: '+(s<=now?'Regen jetzt':'Regen ab etwa '+clock(s)+' Uhr');
+// Regenschirm: immer sichtbar, durchgestrichen, wenn in den nächsten 6 Stunden kein Regen (Schnee zählt nicht) zu erwarten ist.
+function umbrella(now,v,on){
+  const h=data.hourly,rains=v.filter(x=>on(x)&&!x.snow);let s=Infinity;
+  for(let k=0;k<h.time.length&&s===Infinity;k++){
+    const t=h.time[k];if(t+3600<=now||t>=now+21600||!wet(k)||kind(hourCode(k))==='snow')continue;
+    const q=rains.find(x=>x.start>=t&&x.start<t+3600);
+    if(q)s=q.start;else if(t>now||(h.precipitation[k+1]??0)<.1)s=t;   // laufende Stunde: schon gefallener Regen zählt nicht mehr
+  }
+  const dry=s===Infinity,x=h.time.at(-1)>now+21600;
+  $('umb').hidden=!x;$('umb').className='umb'+(dry?' dry':'');
+  $('umbt').textContent=dry?'Kein Regenschirm nötig in den nächsten 6 Stunden':'Regenschirm mitnehmen: '+(s<=now?'Regen jetzt':'Regen ab etwa '+clock(s)+' Uhr');
 }
 
 /* ---------- Amtliche Warnungen (Deutscher Wetterdienst, nur Deutschland) ---------- */
@@ -316,12 +331,12 @@ function dayCode(i,now){
   let k=h.time.map((_,n)=>n).filter(n=>h.time[n]>=Math.max(a,now-3600)&&h.time[n]<b);
   const light=k.filter(n=>h.is_day[n]);if(light.length>1)k=light;   // tagsüber zählt, was man bei Tag sieht
   if(!k.length||!h.cloud_cover)return[d.weather_code[i],1];
-  const p=Math.max(...k.map(n=>h.precipitation_probability[n]??0)),wet=k.filter(n=>/rain|snow|storm/.test(kind(h.weather_code[n]))),sum=k.reduce((s,n)=>s+(h.precipitation[n]??0),0);
+  const rainy=k.filter(wet);
   const day=light.length>1?1:0;
-  if(wet.length&&p>=30&&(sum>=.3||p>=60))return[Math.max(...wet.map(n=>h.weather_code[n])),day];
+  if(rainy.length)return[Math.max(...rainy.map(hourCode)),day];
   if(k.filter(n=>kind(h.weather_code[n])==='fog').length>k.length/2)return[45,day];
   const c=k.reduce((s,n)=>s+(h.cloud_cover[n]??50),0)/k.length;
-  return[c<20?0:c<40?1:c<75?2:3,day];
+  return[cover(c),day];
 }
 // Restliches Regenrisiko: heute nur ab jetzt
 function dayRisk(i,now){
@@ -577,6 +592,14 @@ $('star').onclick=()=>{let f=store.get('favs',[]);f=f.some(x=>same(x,place))?f.f
 $('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;const k=b.dataset.k;openDay=openDay===k?-1:k;render();document.querySelector(`.day[data-k="${k}"]`)?.focus({preventScroll:true})};
 
 /* ---------- Start und Auffrischen (alle 15 Minuten, nur wenn sichtbar) ---------- */
+// Neue Fassung der App selbst holen: iPhones halten Apps vom Home-Bildschirm sonst tagelang auf dem alten Stand.
+let checked=Date.now();
+async function update(){
+  if(document.hidden||!$('panel').hidden||$('info').open||Date.now()-checked<6e5)return;checked=Date.now();
+  try{const r=await fetch(location.pathname,{cache:'reload'}),n=r.headers.get('last-modified');
+    if(r.ok&&n&&Date.parse(n)-Date.parse(document.lastModified)>2000&&sessionStorage.getItem('wetter.neu')!==n){sessionStorage.setItem('wetter.neu',n);location.reload()}}catch{}
+}
+document.addEventListener('visibilitychange',update);setInterval(update,60000);
 const refresh=()=>{if(document.hidden||!place||!$('panel').hidden||Date.now()-loadedAt<9e5)return;place.gps?locate():load(place)};
 document.addEventListener('visibilitychange',refresh);addEventListener('online',refresh);setInterval(refresh,60000);
 locate();   // Standard ist immer der eigene Standort
