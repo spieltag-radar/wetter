@@ -67,21 +67,22 @@ header .h span{color:#fff}header .h em{color:#d3ebff}
 .tile{text-align:start;display:flex;align-items:center;gap:10px;min-height:48px}
 .term{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
 .term{min-height:0;padding:8px 0;margin:-8px 0}
-#info{touch-action:pan-y;outline:0;overscroll-behavior:contain;border:0;padding:0;width:min(640px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
-#info::backdrop{background:#0008}
-#infob::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--soft);opacity:.5;margin:-10px auto 12px}
-#infob{padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
-#info h2{font-size:22px;margin:0 0 6px}#info h3{font-size:15px;color:var(--soft);font-weight:600;margin:18px 0 2px}
-#info p{margin:0}#info dl{margin:0}#info dt{font-weight:600;margin-top:12px}#info dd{margin:0}
-#info .note a{color:inherit}
-#info svg{width:100%;max-width:520px;height:auto;margin:14px auto 0;overflow:visible;touch-action:pan-y}
-#info svg text{font-size:12.5px;fill:var(--soft)}#info svg .v{fill:var(--ink);font-weight:600}
+#info{touch-action:pan-y;outline:0;overscroll-behavior:contain;border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--bg);color:var(--ink)}
+@media(display-mode:standalone){#info{height:100vh}}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px}
+.back{position:sticky;top:0;z-index:1;background:var(--bg);padding:calc(env(safe-area-inset-top) + 4px) 10px 2px}
+.back button{display:flex;align-items:center;gap:4px;font-size:20px;font-weight:600;color:var(--rain);padding-right:16px}
+#infob{max-width:640px;margin:0 auto;padding:6px 18px calc(32px + env(safe-area-inset-bottom));font-size:19px}
+#info h2{font-size:30px;line-height:1.2;margin:0 0 10px}#info h3{font-size:18px;color:var(--soft);font-weight:600;margin:26px 0 2px}
+#info p{margin:0}#info dl{margin:0}#info dt{font-weight:600;margin-top:16px}#info dd{margin:0}
+#info .note{font-size:16px;margin-top:14px}#info .note a{color:inherit}
+#infob svg{width:100%;max-width:520px;height:auto;margin:14px auto 0;overflow:visible;touch-action:pan-y}
+#info svg text{font-size:15.5px;fill:var(--soft)}#info svg .v{fill:var(--ink);font-weight:600}
 #info details{margin-top:16px}#info summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline dotted 1.5px;text-underline-offset:4px}
-.cap{color:var(--soft);font-size:14px;margin-top:6px!important}
-.pair{display:grid;grid-template-columns:minmax(0,104px) 1fr;gap:5px 10px;align-items:center;font-size:14px;margin-top:4px}
-.pair i{display:block;height:14px;border-radius:0 4px 4px 0}.pair span{display:flex;align-items:center;gap:8px;white-space:nowrap}
-#info h4{font-size:15px;margin:18px 0 6px}
-#info button{display:block;width:100%;margin-top:18px;background:var(--track);border-radius:12px;font-weight:600}
+.cap{color:var(--soft);font-size:17px;line-height:1.4;margin-top:8px!important}
+.pair{display:grid;grid-template-columns:minmax(0,118px) 1fr;gap:8px 10px;align-items:center;font-size:18px;margin-top:4px;white-space:nowrap}
+.pair i{display:block;height:16px;border-radius:0 4px 4px 0}.pair span{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#info h4{font-size:20px;margin:24px 0 6px}
 .warn{display:block;width:100%;text-align:start;padding:12px 0;border-bottom:1px solid #0002}
 .warn b{display:block}.warn .in{display:block}.w1{background:#ffe34d;color:#2b2500}.w2{background:#ffa53d;color:#2e1700}.w3{background:#d8322a;color:#fff}.w4{background:#7b1fa2;color:#fff}
 #msg{background:#ffe9b8;color:#432f00;padding:10px 0}
@@ -96,7 +97,7 @@ footer a{color:inherit}
 .row small{display:block;color:var(--soft);font-size:14px}
 .row .del{width:44px;color:var(--soft);font-size:22px;display:grid;place-items:center}
 #panel h2{margin:22px 0 2px}
-@media(max-width:350px){.day{font-size:16px}.day .p{font-size:14px}.tile{gap:7px}.tile svg{width:24px;height:24px}.tile b{font-size:18px}.tile small{font-size:15px}.day span:first-child{font-size:14px;white-space:nowrap}.day{grid-template-columns:78px 30px 44px 30px 1fr 32px;gap:4px}.now b{font-size:70px}}
+@media(max-width:350px){.pair{font-size:15px;grid-template-columns:minmax(0,96px) 1fr}.day{font-size:16px}.day .p{font-size:14px}.tile{gap:7px}.tile svg{width:24px;height:24px}.tile b{font-size:18px}.tile small{font-size:15px}.day span:first-child{font-size:14px;white-space:nowrap}.day{grid-template-columns:78px 30px 44px 30px 1fr 32px;gap:4px}.now b{font-size:70px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -120,7 +121,7 @@ footer a{color:inherit}
   <section><h2>7 Tage</h2><div id="days"></div></section>
 </main>
 <footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Luftdaten: CAMS ENSEMBLE. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen: Deutscher Wetterdienst über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, nur für Deutschland.</footer>
-<dialog id="info" tabindex="-1" aria-labelledby="infoh"><div id="infob"></div></dialog>
+<dialog id="info" tabindex="-1" aria-labelledby="infoh"><div class="back"><button data-close><svg width="13" height="22" viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 2 11l9 9"/></svg>Zurück</button></div><div id="infob"></div></dialog>
 <div id="panel" role="dialog" aria-label="Ort suchen" hidden><div class="in">
   <div class="find"><input id="q" type="search" placeholder="Ort weltweit suchen" aria-label="Ort weltweit suchen" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="close">Fertig</button></div>
   <div id="list"></div>
@@ -463,7 +464,7 @@ const HIST={temp:{c:'--c-temp',u:' °C',med:8.2,lo:6,hi:13.4,t:'Jahrestemperatur
   sonne:{c:'--c-sun',u:' Std.',med:1658,lo:1300,hi:2250,t:'Sonnenschein im Jahr',n:'Std.',tk:[1400,1600,1800,2000,2200],dig:0,f:[]}};
 const nf=(x,d=1)=>x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
 const svg=(h,b,l)=>`<svg viewBox="0 0 350 ${h}" role="img" aria-label="${l}">${b}</svg>`;
-const AX=42;   // Platz für die Zahlen der senkrechten Achse
+const AX=50;   // Platz für die Zahlen der senkrechten Achse
 function history(k){
   const H=HIST[k],[y0,v]=YR[k],end=H.f.length?2100:2025,L=AX,R=346,top=30,bot=176;
   const x=y=>L+(y-y0)/(end-y0)*(R-L),y=a=>bot-(a-H.lo)/(H.hi-H.lo)*(bot-top),P=(a,b)=>x(a).toFixed(1)+' '+y(b).toFixed(1);
@@ -472,7 +473,7 @@ function history(k){
   let b=`<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" stroke="var(--line)"/>`;
   b+=`<text class="v" x="0" y="14">${H.n}</text>`;
   if(end>2025)b+=`<rect x="${x(2026)}" y="${top-8}" width="${R-x(2026)}" height="${bot-top+8}" fill="var(--track)" opacity=".55"/><text x="${(x(2026)+R)/2}" y="14" text-anchor="middle">berechnet</text>`;
-  b+=H.tk.map(a=>`<line x1="${L}" x2="${R}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/><text x="${L-7}" y="${y(a)+4}" text-anchor="end">${a.toLocaleString('de-DE',{useGrouping:true})}</text>`).join('');
+  b+=H.tk.map(a=>`<line x1="${L}" x2="${R}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/><text x="${L-7}" y="${y(a)+5}" text-anchor="end">${a.toLocaleString('de-DE',{useGrouping:true})}</text>`).join('');
   b+=`<text x="${L}" y="14">gemessen</text><line x1="${L}" x2="${x(2025)}" y1="${y(H.med)}" y2="${y(H.med)}" stroke="var(--soft)" stroke-dasharray="4 4"/>`;
   b+=v.map((a,i)=>`<circle cx="${x(y0+i).toFixed(1)}" cy="${y(a).toFixed(1)}" r="1.600" fill="${c}" opacity=".5"/>`).join('');
   b+=`<path d="M${run.map((a,i)=>a==null?null:P(y0+i,a)).filter(Boolean).join('L')}" fill="none" stroke="${c}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -482,9 +483,9 @@ function history(k){
     b+=`<rect x="${cx-w/2}" y="${y(o)}" width="${w}" height="${y(u)-y(o)}" rx="${thin?2:4}" fill="${c}" opacity="${thin?1:.4}"/>`;
     if(!thin)b+=`<circle cx="${cx}" cy="${y(m)}" r="4.500" fill="${c}" stroke="var(--bg)" stroke-width="2"/><text class="v" x="${cx}" y="${y(o)-7}" text-anchor="middle">${nf(m,H.dig)}</text>`;
   }
-  b+=[[y0,'start'],[y0<1900?1950:1988,'middle'],[2025,end>2025?'middle':'end']].concat(end>2025?[[2050,'middle'],[2100,'end']]:[]).map(([a,t])=>`<text x="${x(a)+(a===2025&&end>2025?-7:a===2050?7:0)}" y="195" text-anchor="${t}">${a}</text><line x1="${x(a)}" x2="${x(a)}" y1="${bot}" y2="${bot+5}" stroke="var(--soft)"/>`).join('')+`<text class="v" x="${(L+R)/2}" y="215" text-anchor="middle">Jahr</text>`;
+  b+=[[y0,'start'],[y0<1900?1950:1988,'middle'],[2025,end>2025?'middle':'end']].concat(end>2025?[[2050,'middle'],[2100,'end']]:[]).map(([a,t])=>`<text x="${x(a)+(a===2025&&end>2025?-7:a===2050?7:0)}" y="197" text-anchor="${t}">${a}</text><line x1="${x(a)}" x2="${x(a)}" y1="${bot}" y2="${bot+5}" stroke="var(--soft)"/>`).join('')+`<text class="v" x="${(L+R)/2}" y="221" text-anchor="middle">Jahr</text>`;
   b+=`<g class="hit" hidden><line y1="${top-8}" y2="${bot}" stroke="var(--ink)"/><circle r="4.500" fill="${c}" stroke="var(--bg)" stroke-width="2"/></g>`;
-  return `<h4>${H.t} (${H.n==='Std.'?'Stunden':H.n})</h4><p class="cap" id="tip">Tippe in die Grafik, um einzelne Jahre zu sehen.</p>`+svg(220,b,`${H.t} ${y0} bis 2025, Median ${nf(H.med,H.dig)}${H.u}`).replace('<svg',`<svg data-h="${k}"`)
+  return `<h4>${H.t} (${H.n==='Std.'?'Stunden':H.n})</h4><p class="cap" id="tip">Tippe in die Grafik, um einzelne Jahre zu sehen.</p>`+svg(226,b,`${H.t} ${y0} bis 2025, Median ${nf(H.med,H.dig)}${H.u}`).replace('<svg',`<svg data-h="${k}"`)
     +`<p class="cap">Punkte: einzelne Jahre. Linie: Mittel aus zehn Jahren. Gestrichelt: Median ${nf(H.med,H.dig)}${H.u}${H.u.endsWith('.')?'':'.'}${H.f.length?' Balken: Spanne der Klimarechnungen für 2021 bis 2050 und 2071 bis 2100 ohne wirksamen Klimaschutz, Punkt darin: mittlerer Wert.'+(k==='temp'?' Schmaler Balken: Vorhersage bis 2030.':''):''}</p>`;
 }
 function hover(e){
@@ -495,7 +496,7 @@ function hover(e){
   $('tip').innerHTML=`<b>${y0+i}: ${nf(v[i],H.dig)}${H.u}</b>`;
 }
 // Vergleichsbalken: [Beschriftung, Wert, Text]
-const pair=(t,c,rows)=>{const m=Math.max(...rows.map(r=>r[1]));return `<h4>${t}</h4><div class="pair">${rows.map(r=>`${r[0]}<span><i style="width:${r[1]/m*52}%;min-width:3px;background:${c}"></i><b>${r[2]}</b></span>`).join('')}</div>`};
+const pair=(t,c,rows)=>{const m=Math.max(...rows.map(r=>r[1]));return `<h4>${t}</h4><div class="pair">${rows.map(r=>`${r[0]}<span><i style="width:${r[1]/m*40}%;min-width:3px;background:${c}"></i><b>${r[2]}</b></span>`).join('')}</div>`};
 const MORE={
   regen:()=>pair('Winter',"var(--c-rain)",[['1971 bis 2000',226,'226 mm'],['2071 bis 2100',268,'etwa 268 mm']])+pair('Sommer',"var(--c-rain)",[['1971 bis 2000',305,'305 mm'],['2071 bis 2100',260,'etwa 260 mm']]),
   uv:()=>pair('Höchster UV-Wert am Tag, Dortmund',"var(--c-sun)",[['1997',100,'100 %'],['2022',108,'etwa 108 %']]),
@@ -504,16 +505,16 @@ const MORE={
 // Skala mit Zonen und Marker für den heutigen Wert. zones: [bis, Farbe, Name]
 function scale(val,zones,txt,cap){
   const max=zones.at(-1)[0],X=a=>4+Math.max(0,Math.min(a,max))/max*342;let p=0;
-  const cx=Math.max(40,Math.min(310,X(val)));
-  let b=zones.map(([to,c,n],i)=>{const a=X(p),w=X(to)-a;p=to;return `<rect x="${a+(i?1:0)}" y="34" width="${w-(i?1:0)}" height="14" rx="3" fill="${c}"/><text x="${a+w/2}" y="${i%2?80:65}" text-anchor="middle">${n}</text>`}).join('');
-  b+=`<path d="M${X(val)} 33l-7-10h14z" fill="var(--ink)"/><text class="v" x="${cx}" y="17" text-anchor="middle" style="font-size:15px">${txt}</text>`;
-  return svg(86,b,txt)+(cap?`<p class="cap">${cap}</p>`:'');
+  const cx=Math.max(4+txt.length*5,Math.min(346-txt.length*5,X(val)));
+  let b=zones.map(([to,c,n],i)=>{const a=X(p),w=X(to)-a;p=to;return `<rect x="${a+(i?1:0)}" y="34" width="${w-(i?1:0)}" height="14" rx="3" fill="${c}"/><text x="${i===zones.length-1&&n.length>8?348:a+w/2}" y="${i%2?86:67}" text-anchor="${i===zones.length-1&&n.length>8?'end':'middle'}">${n}</text>`}).join('');
+  b+=`<path d="M${X(val)} 33l-7-10h14z" fill="var(--ink)"/><text class="v" x="${cx}" y="17" text-anchor="middle" style="font-size:19px">${txt}</text>`;
+  return svg(92,b,txt)+(cap?`<p class="cap">${cap}</p>`:'');
 }
 function today(k){
   const c=data.current,d=data.daily,now=Date.now()/1000;let s=d.time.findIndex(t=>dayKey(t+43200)===dayKey(now));if(s<0)s=0;
   const deg=a=>10+(Math.max(-15,Math.min(40,a))+15)/55*330,axis=[-10,0,10,20,30].map(a=>`<line x1="${deg(a)}" x2="${deg(a)}" y1="50" y2="56" stroke="var(--soft)"/><text x="${deg(a)}" y="72" text-anchor="middle">${a}°</text>`).join('');
   if(k==='temp'){const a=d.temperature_2m_min[s],b=d.temperature_2m_max[s],m=c.temperature_2m;
-    return svg(78,`<rect x="10" y="38" width="330" height="8" rx="4" fill="var(--track)"/><rect x="${deg(a)}" y="38" width="${Math.max(8,deg(b)-deg(a))}" height="8" rx="4" fill="var(--c-temp)" opacity=".5"/><circle cx="${deg(m)}" cy="42" r="8" fill="var(--c-temp)" stroke="var(--bg)" stroke-width="2"/><text class="v" x="${Math.max(60,Math.min(290,deg(m)))}" y="22" text-anchor="middle" style="font-size:15px">Jetzt ${r0(m)}°</text>${axis}`,`Jetzt ${r0(m)} Grad`)+`<p class="cap">Heller Balken: Spanne des heutigen Tages, ${r0(a)} bis ${r0(b)}°.</p>`}
+    return svg(78,`<rect x="10" y="38" width="330" height="8" rx="4" fill="var(--track)"/><rect x="${deg(a)}" y="38" width="${Math.max(8,deg(b)-deg(a))}" height="8" rx="4" fill="var(--c-temp)" opacity=".5"/><circle cx="${deg(m)}" cy="42" r="8" fill="var(--c-temp)" stroke="var(--bg)" stroke-width="2"/><text class="v" x="${Math.max(60,Math.min(290,deg(m)))}" y="22" text-anchor="middle" style="font-size:19px">Jetzt ${r0(m)}°</text>${axis}`,`Jetzt ${r0(m)} Grad`)+`<p class="cap">Heller Balken: Spanne des heutigen Tages, ${r0(a)} bis ${r0(b)}°.</p>`}
   if(k==='gefuehlt'){const a=c.temperature_2m,b=c.apparent_temperature,l=Math.min(deg(a),deg(b)),r=Math.max(deg(a),deg(b));
     return svg(78,`<rect x="10" y="38" width="330" height="8" rx="4" fill="var(--track)"/><rect x="${l}" y="38" width="${r-l}" height="8" fill="var(--soft)" opacity=".5"/><circle cx="${deg(a)}" cy="42" r="8" fill="var(--c-temp)" stroke="var(--bg)" stroke-width="2"/><circle cx="${deg(b)}" cy="42" r="8" fill="var(--c-rain)" stroke="var(--bg)" stroke-width="2"/>${axis}`,'Gemessen und gefühlt')
       +`<p class="cap"><i class="dot" style="background:var(--c-temp)"></i>Gemessen ${r0(a)}° &nbsp; <i class="dot" style="background:var(--c-rain)"></i>Gefühlt ${r0(b)}°</p>`}
@@ -535,7 +536,7 @@ function info(k){
   const i=INFO[k],here=(place?.reg||place?.sub||'').includes(i.r);
   $('infob').innerHTML=`<h2 id="infoh">${i.h}</h2><p>${i.e}</p>${today(k)}`+(!i.f?'':here
     ?`<h3>Einordnung für ${i.r}</h3>${HIST[k]?history(k):''}${MORE[k]?.()||''}<details><summary>In Worten</summary><dl>${i.f.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></details><p class="note">Quellen: ${i.q.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}</p>`
-    :`<p class="note">Die historische Einordnung gibt es bisher nur für ${i.r}.</p>`)+'<button data-close>Schließen</button>';
+    :`<p class="note">Die historische Einordnung gibt es bisher nur für ${i.r}.</p>`);
   modal();
 }
 for(const x of ['pointermove','pointerdown'])$('infob').addEventListener(x,hover);
@@ -546,7 +547,7 @@ function hold(on){
   if(on&&held==null){held=scrollY;b.cssText=`position:fixed;left:0;right:0;top:${-held}px`}
   else if(!on&&held!=null){const y=held;held=null;b.cssText='';scrollTo(0,y)}
 }
-function modal(){hold(true);$('info').showModal();$('info').focus();$('info').scrollTop=0}
+function modal(){hold(true);$('info').showModal();$('info').focus();$('info').scrollTop=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('info').animate([{transform:'translateX(60%)',opacity:.3},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'})}
 // Sofort freigeben: das close-Ereignis kommt manchmal erst nach fast einer Sekunde
 const freed=()=>{if($('info').open)return;hold(false);$('info').style.transform=''};
 const shut=()=>{$('info').close();freed()};
@@ -580,8 +581,8 @@ $('info').addEventListener('close',freed);
   w.addEventListener('touchend',end);w.addEventListener('touchcancel',end);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),w=WARN[e.target.closest('[data-w]')?.dataset.w];
-  if(w){$('infob').innerHTML=`<h2 id="infoh">${esc(w.h)}</h2><p><b>${esc(w.t)}</b></p><p style="margin-top:12px">${esc(w.d)}</p>${w.i?`<h3>Was du tun solltest</h3><p>${esc(w.i)}</p>`:''}<p class="note">Quelle: Deutscher Wetterdienst</p><button data-close>Schließen</button>`;modal()}
-  else if(b)info(b.dataset.t);else if(e.target===$('info')||e.target.closest('[data-close]'))shut()});
+  if(w){$('infob').innerHTML=`<h2 id="infoh">${esc(w.h)}</h2><p><b>${esc(w.t)}</b></p><p style="margin-top:12px">${esc(w.d)}</p>${w.i?`<h3>Was du tun solltest</h3><p>${esc(w.i)}</p>`:''}<p class="note">Quelle: Deutscher Wetterdienst</p>`;modal()}
+  else if(b)info(b.dataset.t);else if(e.target.closest('[data-close]'))shut()});
 
 /* ---------- Heute am Himmel: nur, was hier sichtbar ist ----------
    Rechnung: astronomy-engine. Sternschnuppen: Working List der International Meteor Organization
