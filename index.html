@@ -22,6 +22,8 @@ svg{display:block}
 [hidden]{display:none!important}
 .in{max-width:640px;margin:0 auto;padding:0 18px}
 header{background:var(--sky);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 0 22px;transition:background .3s;overflow:hidden;touch-action:pan-y pinch-zoom}
+/* iPhone, App vom Home-Bildschirm: ohne diese Höhe endet das Fenster zu früh und schneidet unten Text ab */
+html{min-height:calc(100% + env(safe-area-inset-top))}
 body{overflow-x:clip}#main,#warn{touch-action:pan-y pinch-zoom}
 #dots{display:flex;margin:-6px 0 0 -10px}#dots button{width:32px;min-height:32px;display:grid;place-items:center;opacity:.5}#dots [aria-current]{opacity:1}#dots i{width:9px;height:9px;border-radius:50%;background:#fff}
 .bar{display:flex;align-items:center;gap:6px}
@@ -67,7 +69,7 @@ header .h span{color:#fff}header .h em{color:#d3ebff}
 .tile{text-align:start;display:flex;align-items:center;gap:10px;min-height:48px}
 .term{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
 .term{min-height:0;padding:8px 0;margin:-8px 0}
-#info{outline:0;overscroll-behavior:contain;border:0;padding:0;width:min(640px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
+#info{touch-action:pan-y;outline:0;overscroll-behavior:contain;border:0;padding:0;width:min(640px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
 #info::backdrop{background:#0008}
 #infob::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--soft);opacity:.5;margin:-10px auto 12px}
 #infob{padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
@@ -565,21 +567,31 @@ function hold(on){
 }
 function modal(){hold(true);$('info').showModal();$('info').focus();$('info').scrollTop=0}
 $('info').addEventListener('close',()=>{hold(false);$('info').style.transform=''});
-// Fenster mit dem Finger nach unten wegziehen (nur, wenn es ganz oben steht, sonst wird gescrollt)
+// Fenster schließen: nach rechts wischen (überall) oder nach unten ziehen (nur, wenn es ganz oben steht, sonst wird gescrollt)
 {
   const w=$('info');let p=null;
   const calm=matchMedia('(prefers-reduced-motion:reduce)');
-  w.addEventListener('touchstart',e=>{p=e.touches.length===1&&w.scrollTop<=0?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:e.timeStamp,d:0,on:false}:null},{passive:true});
+  const at=(k,d)=>k==='x'?`translateX(${d}px)`:`translateY(${d}px)`;
+  w.addEventListener('touchstart',e=>{const t=e.touches[0];p=e.touches.length===1?{x:t.clientX,y:t.clientY,t:e.timeStamp,d:0,k:'',top:w.scrollTop<=0,graph:!!e.target.closest?.('svg[data-h]')&&t.clientX>30}:null},{passive:true});
   w.addEventListener('touchmove',e=>{
     if(!p)return;const x=e.touches[0].clientX-p.x,y=e.touches[0].clientY-p.y;
-    if(!p.on){if(!x&&!y)return;if(e.touches.length>1||y<=0||Math.abs(x)>y){p=null;return}p.on=true}
-    if(e.cancelable)e.preventDefault();p.d=Math.max(0,y);w.style.transform=`translateY(${p.d}px)`;
+    if(e.touches.length>1){w.style.transform='';p=null;return}
+    if(!p.k){
+      const side=Math.abs(x)>Math.abs(y);
+      if(Math.hypot(x,y)<6){if((side||p.top&&y>0)&&e.cancelable)e.preventDefault();return}
+      if(side?x<0:!p.top||y<=0){p=null;return}
+      p.k=side?'x':'y';
+    }
+    if(e.cancelable)e.preventDefault();p.d=Math.max(0,p.k==='x'?x:y);
+    if(!(p.graph&&p.k==='x'))w.style.transform=at(p.k,p.d);   // in der Verlaufsgrafik liest langsames Ziehen die Jahre ab
   },{passive:false});
   const end=async e=>{
-    if(!p?.on)return p=null;
-    const d=p.d,go=e.type==='touchend'&&(d>90||d>30&&d/(e.timeStamp-p.t)>.5);p=null;
-    const a=w.animate([{transform:`translateY(${d}px)`},{transform:go?'translateY(100%)':'none'}],{duration:calm.matches?0:180,easing:'ease-out'});
-    w.style.transform=go?'translateY(100%)':'';await a.finished.catch(()=>{});if(go)w.close();
+    if(!p?.k)return p=null;
+    const {d,k,t,graph}=p,ms=Math.max(1,e.timeStamp-t),g=graph&&k==='x';p=null;
+    const go=e.type==='touchend'&&(g?d>50&&d/ms>.4:d>(k==='x'?70:90)||d>25&&d/ms>.4),far=k==='x'?'translateX(100%)':'translateY(100%)';
+    if(g&&!go)return;
+    const a=w.animate([{transform:g?'none':at(k,d)},{transform:go?far:'none'}],{duration:calm.matches?0:180,easing:'ease-out'});
+    w.style.transform=go?far:'';await a.finished.catch(()=>{});if(go)w.close();
   };
   w.addEventListener('touchend',end);w.addEventListener('touchcancel',end);
 }
