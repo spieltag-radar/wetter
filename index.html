@@ -317,7 +317,10 @@ const hourCell=(i,label)=>{const h=data.hourly,p=h.precipitation_probability[i+1
   return `<div class="h"><span>${label||fmt(h.time[i],{hour:'2-digit'}).replace(/\D/g,'')+' Uhr'}</span>${icon(hourCode(i),h.is_day[i])}<b>${r0(h.temperature_2m[i])}°</b><em>${p>=10?r0(p)+' %':wet(i)?mm(h.precipitation[i+1])+' mm':''}</em></div>`};
 function render(){
   const d=data.daily,h=data.hourly,now=Date.now()/1000,c={...data.current},st=h.time.findIndex(t=>t+3600>now);
-  if(st>=0&&isWet(c.weather_code)&&!wet(st))c.weather_code=hourCode(st);
+  // Oben "Regen" nur, wenn es in der laufenden Viertelstunde regnet, passend zur Regenschirm-Karte
+  const mi=data.minutely_15,qi=mi.time.findIndex(t=>t>now);
+  if(st>=0){const falls=wet(st)&&(qi<0||(mi.precipitation[qi]??0)>=.1);
+    if(falls!==isWet(c.weather_code))c.weather_code=falls?hourCode(st):isWet(c.weather_code)?cover(h.cloud_cover?.[st]??100):c.weather_code}
   $('main').hidden=false;
   $('temp').textContent=r0(c.temperature_2m)+'°';$('icon').innerHTML=icon(c.weather_code,c.is_day);
   $('desc').textContent=TEXT[c.weather_code]??'Unbekannt';
