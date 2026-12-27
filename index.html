@@ -50,13 +50,16 @@ h2{font-size:20px;margin:0 0 8px}
 .h svg{width:38px;height:38px;margin:4px auto}
 .h b{display:block;font-size:22px;line-height:1.25}
 .h span{color:var(--soft)}.h em{font-style:normal;color:var(--rain);display:block}
-.rain{display:flex;align-items:flex-end;gap:2px;height:72px;border-bottom:2px solid var(--track)}
-.rain i{flex:1;background:var(--rain);border-radius:3px 3px 0 0}
-.axis{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:4px}
+.umb{display:grid;grid-template-columns:34px 1fr;align-items:center;column-gap:12px;background:#0000001f;border-radius:16px;padding:12px 14px;margin:14px 0 6px}
+.umb[hidden],#umbg[hidden]{display:none}
+.umb svg{width:34px;height:34px}.umb .no{display:none}.umb.dry .no{display:inline}.umb.dry .top{fill:#c3cedb}
+#umbt b{display:block;font-size:20px;font-weight:600;line-height:1.25}#umbt span{display:block;font-size:17px;line-height:1.3;opacity:.9}
+#umbg{grid-column:1/-1;margin-top:10px}
+.rain{display:flex;align-items:flex-end;gap:4px;height:48px}
+.rain i{flex:1;height:4px;border-radius:4px;background:#ffffff40}.rain .on{background:#9fd8ff}
+.axis{position:relative;height:20px;margin-top:6px;font-size:15px;line-height:20px;opacity:.9}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}.axis span:first-child{left:0;transform:none}
 .note{color:var(--soft);font-size:13px;margin:8px 0 0}
-.umb{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#14304d;border-radius:12px;padding:8px 14px 8px 10px;margin:14px 0 6px;font-weight:600;font-size:19px;line-height:1.25}
-.umb{flex-wrap:wrap}.umb #umbt{flex:1;min-width:0}#umbg{flex:0 0 100%;margin-top:2px}#umbg .rain{height:54px;border-color:#14304d33}#umbg .rain i{background:#1673c9}#umbg .axis{color:#3d566f;font-weight:400;font-size:15px}.umb.dry #umbg .rain{border-color:#ffffff66}.umb.dry #umbg .rain i{background:#fff}.umb.dry #umbg .axis{color:#fff}
-.umb svg{flex:none;width:32px;height:32px}.umb .no{display:none}.umb.dry{background:#ffffff24;color:#fff;font-weight:400}.umb.dry .no{display:inline}.umb.dry .top{fill:#c3cedb}.umb.dry .st{stroke:#c3cedb}
 header .hours{margin-top:16px;padding-top:12px;scrollbar-width:none}
 header .hours::-webkit-scrollbar{display:none}
 header .h span{color:#fff}header .h em{color:#d3ebff}
@@ -110,7 +113,7 @@ footer a{color:inherit}
   <div id="dots" role="group" aria-label="Gespeicherte Orte" hidden></div>
   <div class="now"><b id="temp">–°</b><span id="icon"></span></div>
   <p id="desc" aria-live="polite">Wetter wird geladen …</p><p id="sub"></p>
-  <div class="umb" id="umb" hidden><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M3 17a13 13 0 0 1 26 0c-2-2.200-6.500-2.200-8.700 0-2-2.200-6.600-2.200-8.600 0-2.200-2.200-6.700-2.200-8.700 0z" fill="#1673c9" class="top"/><path class="st" d="M16 2v2M16 16v9.500a3 3 0 0 0 6 0" stroke="#14304d" stroke-width="2.400"/><path class="no" d="M4 28 28 4" stroke="#ff7a6b" stroke-width="3.400"/></svg><span id="umbt"></span><div id="umbg" aria-hidden="true" hidden></div></div>
+  <div class="umb" id="umb" hidden><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M3 17a13 13 0 0 1 26 0c-2-2.200-6.500-2.200-8.700 0-2-2.200-6.600-2.200-8.600 0-2.200-2.200-6.700-2.200-8.700 0z" fill="#9fd8ff" class="top"/><path class="st" d="M16 2v2M16 16v9.500a3 3 0 0 0 6 0" stroke="#fff" stroke-width="2.400"/><path class="no" d="M4 28 28 4" stroke="#ff7a6b" stroke-width="3.400"/></svg><div id="umbt"></div><div id="umbg" aria-hidden="true" hidden></div></div>
   <div class="hours" id="hours" tabindex="0" aria-label="Nächste 16 Stunden"></div>
 </div></header>
 <div id="warn"></div>
@@ -344,8 +347,10 @@ function rain(now){
   const m=data.minutely_15,v=m.time.map((t,i)=>({end:t,start:t-900,mm:m.precipitation[i]??0,snow:m.snowfall?.[i]>0})).filter(x=>x.end>now).slice(0,48);
   const on=x=>{const i=data.hourly.time.findIndex(t=>t<=x.start&&t+3600>x.start);return x.mm>=.1&&(i<0||wet(i))};
   umbrella(now,v,on);
-  const some=v.some(on),max=Math.max(.5,...v.map(x=>x.mm));$('umbg').hidden=!some;
-  $('umbg').innerHTML=some?`<div class="rain">${v.map(x=>`<i style="height:${on(x)?Math.max(6,x.mm/max*100):0}%"></i>`).join('')}</div><div class="axis">${[0,16,32].filter(i=>v[i]).map(i=>`<span>${i?clock(v[i].start):'Jetzt'}</span>`).join('')}<span>${clock(v.at(-1).end)}</span></div>`:'';
+  // Halbe Stunden zur vollen Uhr, trockene bleiben kleine Punkte
+  const a=Math.floor(now/1800)*1800,sum=Array(24).fill(0);for(const x of v){const i=Math.floor((x.start-a)/1800);if(on(x)&&i>=0&&i<24)sum[i]+=x.mm}
+  const some=sum.some(x=>x>0),max=Math.max(1,...sum),full=clock(a).endsWith(':00')?0:1;$('umbg').hidden=!some;
+  $('umbg').innerHTML=some?`<div class="rain">${sum.map(x=>x?`<i class="on" style="height:${Math.max(16,x/max*100)}%"></i>`:'<i></i>').join('')}</div><div class="axis"><span>Jetzt</span>${[6,12,18].map(k=>k+full).map(k=>`<span style="left:${(k+.5)/24*100}%">${clock(a+k*1800).slice(0,2)} Uhr</span>`).join('')}</div>`:'';
 }
 
 // Regenschirm: immer sichtbar, durchgestrichen, wenn in den nächsten 12 Stunden kein Regen (Schnee zählt nicht) zu erwarten ist.
@@ -358,7 +363,8 @@ function umbrella(now,v,on){
   }
   const flake=v.find(x=>on(x)&&x.snow),dry=s===Infinity,x=h.time.at(-1)>now+43200;
   $('umb').hidden=!x;$('umb').className='umb'+(dry?' dry':'');
-  $('umbt').textContent=dry?(flake?'Kein Regenschirm nötig, aber Schnee '+(flake.start<=now?'jetzt':'ab etwa '+clock(flake.start)+' Uhr'):'Kein Regenschirm nötig in den nächsten 12\u00a0Stunden'):'Regenschirm mitnehmen: '+(s<=now?'Regen jetzt':'Regen ab etwa '+clock(s)+' Uhr');
+  const from=t=>t<=now?' jetzt':` ab etwa ${clock(t)} Uhr`;
+  $('umbt').innerHTML=dry?`<b>Kein Regenschirm nötig</b><span>${flake?'Schnee'+from(flake.start):'Trocken für 12 Stunden'}</span>`:`<b>Regenschirm mitnehmen</b><span>Regen${from(s)}</span>`;
 }
 
 /* ---------- Amtliche Warnungen (Deutscher Wetterdienst, nur Deutschland) ---------- */
