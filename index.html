@@ -50,10 +50,8 @@ h2{font-size:20px;margin:0 0 8px}
 .h svg{width:38px;height:38px;margin:4px auto}
 .h b{display:block;font-size:22px;line-height:1.25}
 .h span{color:var(--soft)}.h em{font-style:normal;color:var(--rain);display:block}
-#rtext{margin:0 0 12px;font-size:19px}
 .rain{display:flex;align-items:flex-end;gap:2px;height:72px;border-bottom:2px solid var(--track)}
 .rain i{flex:1;background:var(--rain);border-radius:3px 3px 0 0}
-.rain.snow i{background:light-dark(#7d93ad,#c9d8e8)}
 .axis{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:4px}
 .note{color:var(--soft);font-size:13px;margin:8px 0 0}
 .umb{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#14304d;border-radius:12px;padding:8px 14px 8px 10px;margin:14px 0 6px;font-weight:600;font-size:19px;line-height:1.25}
@@ -120,7 +118,6 @@ footer a{color:inherit}
   <section><h2>Heute</h2><div class="tiles" id="tiles"></div></section>
   <section id="skysec" hidden><h2>Heute am Himmel</h2><div id="sky"></div></section>
   <section><h2>7 Tage</h2><div id="days"></div></section>
-  <section><h2>Regen, nächste 12 Stunden</h2><p id="rtext"></p><div class="rain" id="rain" aria-hidden="true"></div><div class="axis" id="axis"></div><p class="note" id="rnote"></p></section>
 </main>
 <footer class="in"><span id="stand"></span> Daten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), Texte und Symbole daraus abgeleitet. Luftdaten: CAMS ENSEMBLE. Ortsname am Standort: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>. Amtliche Warnungen: Deutscher Wetterdienst über <a href="https://brightsky.dev/" target="_blank" rel="noopener">Bright Sky</a>, nur für Deutschland.</footer>
 <dialog id="info" tabindex="-1" aria-labelledby="infoh"><div id="infob"></div></dialog>
@@ -344,26 +341,10 @@ function render(){
 function rain(now){
   // Jeder Wert ist die Summe der 15 Minuten VOR seinem Zeitstempel.
   const m=data.minutely_15,v=m.time.map((t,i)=>({end:t,start:t-900,mm:m.precipitation[i]??0,snow:m.snowfall?.[i]>0})).filter(x=>x.end>now).slice(0,48);
-  const hr=x=>data.hourly.time.findIndex(t=>t<=x.start&&t+3600>x.start),on=x=>{const i=hr(x);return x.mm>=.1&&(i<0||wet(i))},f=v.findIndex(on),box=$('rain'),may=v.find(x=>hr(x)>=0&&wet(hr(x)));
-  let t;
-  if(!v.length)t='Keine aktuellen Werte.';
-  else if(f<0&&may)t=`Regen oder Schnee möglich ab etwa ${clock(Math.max(may.start,now))} Uhr (Risiko ${r0(data.hourly.precipitation_probability[hr(may)+1])} %).`;
-  else if(f<0)t=v.some(x=>x.mm>=.1)?'Es bleibt voraussichtlich trocken, höchstens ein paar Tropfen.':'Es bleibt voraussichtlich trocken.';
-  else{
-    const w=v[f].snow?'Schnee':'Regen';const e=v.findIndex((x,i)=>i>f&&!v.slice(i,i+4).some(on));   // Pause: mindestens eine Stunde trocken
-    const peak=Math.max(...v.map(x=>x.mm))*4,force=w==='Schnee'?'':peak<2.5?', leicht':peak<10?', mäßig':', stark';
-    t=v[f].start<=now?`${w} jetzt${force}`:`${w} ab etwa ${clock(v[f].start)} Uhr${force}`;
-    t+=e<0?', hält voraussichtlich an.':`, Pause oder Ende gegen ${clock(v[e].start)} Uhr.`;
-  }
-  $('rtext').textContent=t;
+  const on=x=>{const i=data.hourly.time.findIndex(t=>t<=x.start&&t+3600>x.start);return x.mm>=.1&&(i<0||wet(i))};
   umbrella(now,v,on);
-  const max=Math.max(.5,...v.map(x=>x.mm));
-  box.className='rain'+(f>=0&&v[f].snow?' snow':'');box.hidden=$('axis').hidden=f<0;
-  box.innerHTML=v.map(x=>`<i style="height:${x.mm>0?Math.max(4,x.mm/max*100):0}%${on(x)?'':';opacity:.35'}"></i>`).join('');
-  $('axis').innerHTML=v.length?[0,16,32].filter(i=>v[i]).map(i=>`<span>${i?clock(v[i].start):'Jetzt'}</span>`).join('')+`<span>${clock(v.at(-1).end)}</span>`:'';
-  $('umbg').hidden=f<0;$('umbg').innerHTML=f<0?'':`<div class="rain">${box.innerHTML}</div><div class="axis">${$('axis').innerHTML}</div>`;
-  const sum=v.reduce((a,x)=>a+x.mm,0);
-  $('rnote').textContent=f<0?'':`Zusammen etwa ${mm(sum)} mm.${v.some(x=>x.mm>=.1&&!on(x))?' Blasse Balken: Regen eher unwahrscheinlich.':''} Vorhersage aus Wettermodellen, kein Live-Radar.`;
+  const some=v.some(on),max=Math.max(.5,...v.map(x=>x.mm));$('umbg').hidden=!some;
+  $('umbg').innerHTML=some?`<div class="rain">${v.map(x=>`<i style="height:${on(x)?Math.max(6,x.mm/max*100):0}%"></i>`).join('')}</div><div class="axis">${[0,16,32].filter(i=>v[i]).map(i=>`<span>${i?clock(v[i].start):'Jetzt'}</span>`).join('')}<span>${clock(v.at(-1).end)}</span></div>`:'';
 }
 
 // Regenschirm: immer sichtbar, durchgestrichen, wenn in den nächsten 12 Stunden kein Regen (Schnee zählt nicht) zu erwarten ist.
@@ -374,9 +355,9 @@ function umbrella(now,v,on){
     const q=rains.find(x=>x.start>=t&&x.start<t+3600);
     if(q)s=q.start;else if(t>now||(h.precipitation[k+1]??0)<.1)s=t;   // laufende Stunde: schon gefallener Regen zählt nicht mehr
   }
-  const dry=s===Infinity,x=h.time.at(-1)>now+43200;
+  const flake=v.find(x=>on(x)&&x.snow),dry=s===Infinity,x=h.time.at(-1)>now+43200;
   $('umb').hidden=!x;$('umb').className='umb'+(dry?' dry':'');
-  $('umbt').textContent=dry?'Kein Regenschirm nötig in den nächsten 12\u00a0Stunden':'Regenschirm mitnehmen: '+(s<=now?'Regen jetzt':'Regen ab etwa '+clock(s)+' Uhr');
+  $('umbt').textContent=dry?(flake?'Kein Regenschirm nötig, aber Schnee '+(flake.start<=now?'jetzt':'ab etwa '+clock(flake.start)+' Uhr'):'Kein Regenschirm nötig in den nächsten 12\u00a0Stunden'):'Regenschirm mitnehmen: '+(s<=now?'Regen jetzt':'Regen ab etwa '+clock(s)+' Uhr');
 }
 
 /* ---------- Amtliche Warnungen (Deutscher Wetterdienst, nur Deutschland) ---------- */
@@ -566,7 +547,10 @@ function hold(on){
   else if(!on&&held!=null){const y=held;held=null;b.cssText='';scrollTo(0,y)}
 }
 function modal(){hold(true);$('info').showModal();$('info').focus();$('info').scrollTop=0}
-$('info').addEventListener('close',()=>{hold(false);$('info').style.transform=''});
+// Sofort freigeben: das close-Ereignis kommt manchmal erst nach fast einer Sekunde
+const freed=()=>{if($('info').open)return;hold(false);$('info').style.transform=''};
+const shut=()=>{$('info').close();freed()};
+$('info').addEventListener('close',freed);
 // Fenster schließen: nach rechts wischen (überall) oder nach unten ziehen (nur, wenn es ganz oben steht, sonst wird gescrollt)
 {
   const w=$('info');let p=null;
@@ -591,13 +575,13 @@ $('info').addEventListener('close',()=>{hold(false);$('info').style.transform=''
     const go=e.type==='touchend'&&(g?d>50&&d/ms>.4:d>(k==='x'?70:90)||d>25&&d/ms>.4),far=k==='x'?'translateX(100%)':'translateY(100%)';
     if(g&&!go)return;
     const a=w.animate([{transform:g?'none':at(k,d)},{transform:go?far:'none'}],{duration:calm.matches?0:180,easing:'ease-out'});
-    w.style.transform=go?far:'';await a.finished.catch(()=>{});if(go)w.close();
+    w.style.transform=go?far:'';await a.finished.catch(()=>{});if(go)shut();
   };
   w.addEventListener('touchend',end);w.addEventListener('touchcancel',end);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t]'),w=WARN[e.target.closest('[data-w]')?.dataset.w];
   if(w){$('infob').innerHTML=`<h2 id="infoh">${esc(w.h)}</h2><p><b>${esc(w.t)}</b></p><p style="margin-top:12px">${esc(w.d)}</p>${w.i?`<h3>Was du tun solltest</h3><p>${esc(w.i)}</p>`:''}<p class="note">Quelle: Deutscher Wetterdienst</p><button data-close>Schließen</button>`;modal()}
-  else if(b)info(b.dataset.t);else if(e.target===$('info')||e.target.closest('[data-close]'))$('info').close()});
+  else if(b)info(b.dataset.t);else if(e.target===$('info')||e.target.closest('[data-close]'))shut()});
 
 /* ---------- Heute am Himmel: nur, was hier sichtbar ist ----------
    Rechnung: astronomy-engine. Sternschnuppen: Working List der International Meteor Organization
