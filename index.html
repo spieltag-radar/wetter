@@ -32,6 +32,7 @@ body{overflow-x:clip}#main,#warn{touch-action:pan-y pinch-zoom}
 .now{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
 .now b{font-size:84px;font-weight:200;line-height:1;letter-spacing:-3px}
 .now svg{width:104px;height:104px}
+#icon{margin-left:auto}#hilo{margin-left:12px;font-size:20px;line-height:1.4}#hilo span{display:grid;grid-template-columns:48px auto;white-space:nowrap}#hilo i{font-style:normal;opacity:.8}#hilo strong{font-weight:600}
 #desc{font-size:23px;font-weight:600;margin:6px 0 0}
 #sub{margin:2px 0 0;font-size:17px}
 section{padding:20px 0;border-bottom:1px solid var(--line)}
@@ -100,7 +101,7 @@ footer a{color:inherit}
 .row small{display:block;color:var(--soft);font-size:14px}
 .row .del{width:44px;color:var(--soft);font-size:22px;display:grid;place-items:center}
 #panel h2{margin:22px 0 2px}
-@media(max-width:350px){.pair{font-size:15px;grid-template-columns:minmax(0,96px) 1fr}.day{font-size:16px}.day .p{font-size:14px}.tile{gap:7px}.tile svg{width:24px;height:24px}.tile b{font-size:18px}.tile small{font-size:15px}.day span:first-child{font-size:14px;white-space:nowrap}.day{grid-template-columns:78px 30px 44px 30px 1fr 32px;gap:4px}.now b{font-size:70px}}
+@media(max-width:350px){#hilo{margin-left:8px;font-size:16px}#hilo span{grid-template-columns:38px auto}.now svg{width:84px;height:84px}.pair{font-size:15px;grid-template-columns:minmax(0,96px) 1fr}.day{font-size:16px}.day .p{font-size:14px}.tile{gap:7px}.tile svg{width:24px;height:24px}.tile b{font-size:18px}.tile small{font-size:15px}.day span:first-child{font-size:14px;white-space:nowrap}.day{grid-template-columns:78px 30px 44px 30px 1fr 32px;gap:4px}.now b{font-size:70px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -111,7 +112,7 @@ footer a{color:inherit}
     <button id="loc" aria-label="Mein Standort"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3 3 10.500l7.500 3L13.500 21z"/></svg></button>
     <button id="open" aria-label="Ort suchen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m16 16 5 5"/></svg></button></div>
   <div id="dots" role="group" aria-label="Gespeicherte Orte" hidden></div>
-  <div class="now"><b id="temp">–°</b><span id="icon"></span></div>
+  <div class="now"><b id="temp">–°</b><div id="hilo"></div><span id="icon"></span></div>
   <p id="desc" aria-live="polite">Wetter wird geladen …</p><p id="sub"></p>
   <div class="umb" id="umb" hidden><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M3 17a13 13 0 0 1 26 0c-2-2.200-6.500-2.200-8.700 0-2-2.200-6.600-2.200-8.600 0-2.200-2.200-6.700-2.200-8.700 0z" fill="#9fd8ff" class="top"/><path class="st" d="M16 2v2M16 16v9.500a3 3 0 0 0 6 0" stroke="#fff" stroke-width="2.400"/><path class="no" d="M4 28 28 4" stroke="#ff7a6b" stroke-width="3.400"/></svg><div id="umbt"></div><div id="umbg" aria-hidden="true" hidden></div></div>
   <div class="hours" id="hours" tabindex="0" aria-label="Nächste 16 Stunden"></div>
@@ -188,7 +189,7 @@ async function warm(){
 }
 async function load(p){
   const my=++seq;
-  if(!same(p,place)){openDay=-1;data=null;air=null;skyKey='';$('skysec').hidden=true;$('warn').innerHTML='';$('main').hidden=true;$('temp').textContent='–°';$('icon').innerHTML='';$('hours').innerHTML='';$('hours').scrollLeft=0;$('umb').hidden=true;$('sub').textContent='';$('stand').textContent='';$('desc').textContent='Wetter wird geladen …'}
+  if(!same(p,place)){openDay=-1;data=null;air=null;skyKey='';$('skysec').hidden=true;$('warn').innerHTML='';$('main').hidden=true;$('temp').textContent='–°';$('hilo').innerHTML='';$('icon').innerHTML='';$('hours').innerHTML='';$('hours').scrollLeft=0;$('umb').hidden=true;$('sub').textContent='';$('stand').textContent='';$('desc').textContent='Wetter wird geladen …'}
   place=p;store.set('last',p);if(p.gps)store.set('gps',p);head();if(p.gps)nameIt(p);
   const m=MEM.find(x=>same(x.p,p));
   if(m&&Date.now()-m.at<9e5){
@@ -314,7 +315,7 @@ function hourCode(i){
   return isWet(c)?cover(h.cloud_cover?.[i]??100):c;
 }
 const hourCell=(i,label)=>{const h=data.hourly,p=h.precipitation_probability[i+1];
-  return `<div class="h"><span>${label||fmt(h.time[i],{hour:'2-digit'}).replace(/\D/g,'')+' Uhr'}</span>${icon(hourCode(i),h.is_day[i])}<b>${r0(h.temperature_2m[i])}°</b><em>${p>=10?r0(p)+' %':wet(i)?mm(h.precipitation[i+1])+' mm':''}</em></div>`};
+  return `<div class="h"><span>${label||fmt(h.time[i],{hour:'2-digit'}).replace(/\D/g,'')+' Uhr'}</span>${icon(hourCode(i),h.is_day[i])}<b>${r0(label?data.current.temperature_2m:h.temperature_2m[i])}°</b><em>${p>=10?r0(p)+' %':wet(i)?mm(h.precipitation[i+1])+' mm':''}</em></div>`};
 function render(){
   const d=data.daily,h=data.hourly,now=Date.now()/1000,c={...data.current},st=h.time.findIndex(t=>t+3600>now);
   // Oben "Regen" nur, wenn es in der laufenden Viertelstunde regnet, passend zur Regenschirm-Karte
@@ -330,6 +331,7 @@ function render(){
   const today=dayKey(now);let s=d.time.findIndex(t=>dayKey(t+43200)===today);if(s<0)s=0;
   const idx=d.time.map((_,i)=>i).slice(s,s+7).filter(i=>d.temperature_2m_max[i]!=null);
   tiles(s,now);
+  $('hilo').innerHTML=[['Max',d.temperature_2m_max[s]],['Min',d.temperature_2m_min[s]]].map(([a,x])=>x==null?'':`<span><i>${a}</i><strong>${r0(x)}°</strong></span>`).join('');
   const lo=Math.min(...idx.map(i=>d.temperature_2m_min[i])),hi=Math.max(...idx.map(i=>d.temperature_2m_max[i])),span=Math.max(1,hi-lo);
   $('days').innerHTML=idx.map((i,n)=>{
     const a=d.temperature_2m_min[i],b=d.temperature_2m_max[i],p=dayRisk(i,now),[code,lit]=dayCode(i,now),t=d.time[i]+43200,key=dayKey(t),isOpen=openDay===key;
